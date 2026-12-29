@@ -11,13 +11,16 @@ import { createPickView } from './ui/pick';
 import { renderProgress } from './ui/progress';
 import { showResult } from './ui/results';
 import { createSettings } from './ui/settings';
+import { isIOS } from './ui/silent-hint';
 import { createTapView } from './ui/tap-view';
+import { createWakeLock } from './ui/wake-lock';
 
 type Mode = 'tap' | 'pick';
 let mode: Mode = 'tap';
 
 const store = createStore();
 const pad = createPad();
+const wakeLock = createWakeLock();
 const tapView = createTapView(store, pad);
 const engine = createEngine(store.settings, { frame: onFrame, finish: onFinish });
 const pickView = createPickView(store, {
@@ -44,6 +47,7 @@ const tapping = () => running() === 'tap' || running() === 'calib';
 
 function updateButtons(): void {
   const kind = running();
+  wakeLock.hold(!!kind);
   $('startBtn').textContent = kind === 'tap' ? 'Stop' : 'Start';
   $('hearBtn').textContent = kind === 'listen' ? 'Stop' : 'Hear it';
   $('pickPlay').textContent = kind === 'pick' ? 'Stop' : 'Play';
@@ -196,6 +200,7 @@ window.addEventListener('resize', () => {
   }, 150);
 });
 
+$('silentHint').hidden = !isIOS(navigator.userAgent, navigator.maxTouchPoints);
 newRhythm();
 renderProgress(store);
 void document.fonts?.ready.then(() => { if (!engine.current()) tapView.render(); });
