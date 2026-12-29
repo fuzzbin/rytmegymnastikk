@@ -7,23 +7,72 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Young+Serif&display=swap" rel="stylesheet">
+<script>
+  // Set a chosen theme before first paint, to avoid a flash.
+  try { const t = JSON.parse(localStorage.getItem('rhythm-dojo:v1') || '{}').settings?.theme; if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}
+</script>
 </head>
 <body>
 <div class="app">
   <header>
     <h1>Rytmegymnastikk</h1>
-    <p class="lede">Les en rytme du aldri har sett, tell den og tapp den. Se nøyaktig hvilke noter du tok for tidlig, for sent eller bommet på.</p>
     <div class="modes" role="tablist" aria-label="Øvingsmodus">
       <button role="tab" aria-selected="true" data-mode="tap">Tapp rytmen</button>
       <button role="tab" aria-selected="false" data-mode="pick">Hør og velg</button>
     </div>
+    <button class="btn" id="themeBtn">Mørk modus</button>
     <p class="hint" id="silentHint" hidden>Ingen lyd? Stillemodus demper appen. Sjekk lydbryteren på siden, eller Kontrollsenter.</p>
   </header>
 
-  <div class="layout">
-    <main>
-      <section id="tapMode">
-        <p class="meta" id="meta"></p>
+  <button class="btn phone-only" id="summaryBtn" aria-expanded="false" aria-controls="settings"></button>
+
+  <div id="settings">
+    <div class="toolbar">
+      <div class="field"><span class="lbl">Taktart</span><div class="seg" id="meterSeg"></div></div>
+      <div class="field"><label class="lbl" for="levelSel">Nivå</label><select id="levelSel"></select></div>
+      <div class="field"><span class="lbl">Takter</span><div class="seg" id="barsSeg"></div></div>
+      <div class="field">
+        <span class="lbl" id="tempoLbl">Tempo</span>
+        <div class="tempo">
+          <button id="tempoDown" aria-label="Saktere">−</button>
+          <div class="tempo-read" id="tempoRead"></div>
+          <button id="tempoUp" aria-label="Raskere">+</button>
+        </div>
+      </div>
+      <button class="btn" id="moreBtn" aria-expanded="false" aria-controls="more">Flere valg</button>
+    </div>
+    <div class="more" id="more">
+      <div class="field"><span class="lbl">Tempo</span><input type="range" id="tempo" min="30" max="220" step="1" aria-labelledby="tempoLbl"></div>
+      <div class="field">
+        <label class="lbl" for="clickSel">Metronom mens du tapper</label>
+        <select id="clickSel">
+          <option value="sub">Slag og underdelinger</option>
+          <option value="beats">Bare slag</option>
+          <option value="off">Bare opptelling</option>
+        </select>
+      </div>
+      <div class="field"><span class="lbl">Opptelling</span><div class="seg" id="countSeg"></div></div>
+      <div class="field">
+        <label class="check"><input type="checkbox" id="showCounts"> Vis telling under notene</label>
+        <label class="check"><input type="checkbox" id="followLine"> Vis løpende strek</label>
+        <label class="check"><input type="checkbox" id="tapSound"> Lyd når du tapper</label>
+      </div>
+      <div class="field">
+        <label class="lbl" for="latency">Kompensasjon for forsinkelse: <span id="latRead"></span> ms</label>
+        <div class="calib-row">
+          <input type="range" id="latency" min="0" max="250" step="1">
+          <button class="btn" id="calibBtn">Kalibrer</button>
+        </div>
+        <p class="hint" id="calibMsg">Kalibrer én gang på hver enhet, særlig med Bluetooth-hodetelefoner.</p>
+      </div>
+      <button class="btn phone-only" id="doneBtn">Ferdig</button>
+    </div>
+  </div>
+
+  <main class="layout" id="layout">
+    <section id="tapMode">
+      <p class="meta" id="meta"></p>
+      <div class="music">
         <div class="sheet" id="sheet" aria-label="Rytmen du skal lese"></div>
         <div class="legend" id="legend" hidden>
           <span><i class="dot" style="background:var(--good)"></i>I tide</span>
@@ -32,26 +81,19 @@
           <span><i class="tick"></i>Ditt tapp</span>
           <span>Tall: ms for tidlig (−) eller for sent (+)</span>
         </div>
-        <div class="pad" id="pad" role="button" tabindex="0" aria-label="Tappeflate">
+      </div>
+      <div class="pad" id="pad" role="button" tabindex="0" aria-label="Tappeflate">
           <span class="pad-big" id="padBig" aria-live="off"></span>
           <span class="pad-small" id="padSmall">Tapp her eller trykk mellomrom for å starte</span>
         </div>
-        <div class="actions">
-          <button class="btn primary" id="startBtn">Start</button>
-          <button class="btn" id="newBtn">Ny rytme</button>
-          <button class="btn" id="hearBtn">Hør den</button>
-        </div>
-        <section class="result" id="result" hidden aria-live="polite">
-          <div class="score"><span id="scoreNum">0</span><small>%</small></div>
-          <div>
-            <p id="scoreLine"></p>
-            <p id="tipLine"></p>
-            <div class="nudges" id="nudges"></div>
-          </div>
-        </section>
-      </section>
+      <div class="actions">
+        <button class="btn primary" id="startBtn">Start</button>
+        <button class="btn" id="newBtn">Ny rytme</button>
+        <button class="btn" id="hearBtn">Hør den</button>
+      </div>
+    </section>
 
-      <section id="pickMode" hidden>
+    <section id="pickMode" hidden>
         <p class="meta">Lytt til rytmen og velg den du hørte. Dette trener koblingen mellom lyd og noter.</p>
         <div class="pick-bar">
           <button class="btn primary" id="pickPlay">Spill av</button>
@@ -63,64 +105,26 @@
           <button class="btn" id="pickNext" hidden>Neste rytme</button>
         </div>
       </section>
-    </main>
 
-    <aside>
-      <div class="panel">
-        <h2>Innstillinger</h2>
-        <div class="field">
-          <span class="lbl">Taktart</span>
-          <div class="seg" id="meterSeg"></div>
-        </div>
-        <div class="field">
-          <label for="levelSel">Nivå</label>
-          <select id="levelSel"></select>
-        </div>
-        <div class="field">
-          <span class="lbl">Takter</span>
-          <div class="seg" id="barsSeg"></div>
-        </div>
-        <div class="field">
-          <span class="lbl" id="tempoLbl">Tempo</span>
-          <div class="tempo">
-            <button id="tempoDown" aria-label="Saktere">−</button>
-            <input type="range" id="tempo" min="30" max="220" step="1" aria-labelledby="tempoLbl">
-            <button id="tempoUp" aria-label="Raskere">+</button>
+    <div class="side-slot">
+      <aside id="side">
+        <section class="result" id="result" hidden aria-live="polite">
+          <div class="score"><span id="scoreNum">0</span><small>%</small></div>
+          <div>
+            <p id="scoreLine"></p>
+            <p id="tipLine"></p>
+            <div class="nudges" id="nudges"></div>
           </div>
-          <div class="tempo-read" id="tempoRead"></div>
+        </section>
+        <button class="btn phone-only" id="progressBtn" aria-expanded="false" aria-controls="progressPanel">Fremgang</button>
+        <div class="panel" id="progressPanel">
+          <h2 id="progTitle">Din fremgang</h2>
+          <div id="progress"></div>
+          <button class="btn phone-only" id="closeProgressBtn">Lukk</button>
         </div>
-        <div class="field">
-          <label for="clickSel">Metronom mens du tapper</label>
-          <select id="clickSel">
-            <option value="sub">Slag og underdelinger</option>
-            <option value="beats">Bare slag</option>
-            <option value="off">Bare opptelling</option>
-          </select>
-        </div>
-        <div class="field">
-          <span class="lbl">Opptelling</span>
-          <div class="seg" id="countSeg"></div>
-        </div>
-        <div class="field">
-          <label class="check"><input type="checkbox" id="showCounts"> Vis telling under notene</label>
-          <label class="check"><input type="checkbox" id="followLine"> Vis løpende strek</label>
-          <label class="check"><input type="checkbox" id="tapSound"> Lyd når du tapper</label>
-        </div>
-        <div class="field">
-          <label for="latency">Kompensasjon for forsinkelse: <span id="latRead"></span> ms</label>
-          <div class="calib-row">
-            <input type="range" id="latency" min="0" max="250" step="1">
-            <button class="btn" id="calibBtn">Kalibrer</button>
-          </div>
-          <p class="hint" id="calibMsg">Kalibrer én gang på hver enhet, særlig med Bluetooth-hodetelefoner.</p>
-        </div>
-      </div>
-      <div class="panel">
-        <h2 id="progTitle">Din fremgang</h2>
-        <div id="progress"></div>
-      </div>
-    </aside>
-  </div>
+      </aside>
+    </div>
+  </main>
 
   <footer>Taster: <kbd>Mellomrom</kbd> start eller tapp, <kbd>N</kbd> ny rytme, <kbd>Esc</kbd> stopp.</footer>
 </div>

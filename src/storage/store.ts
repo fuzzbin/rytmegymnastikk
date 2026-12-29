@@ -15,6 +15,8 @@ export interface Settings {
   tapSound: boolean;
   /** Tap delay compensation in ms. */
   latency: number;
+  /** Unset follows the system. */
+  theme?: 'light' | 'dark';
 }
 
 export interface LevelStats { tries: number; best: number; recent: { s: number; bpm: number }[] }

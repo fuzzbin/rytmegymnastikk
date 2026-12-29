@@ -4,14 +4,16 @@ import { calibrationLatency } from './scoring/calibration';
 import { scoreRun } from './scoring/match';
 import { suggestNudges, type Nudge } from './scoring/nudges';
 import { createStore, recordRun } from './storage/store';
-import { $ } from './ui/dom';
+import { $, hint } from './ui/dom';
 import { bindKeyboard } from './ui/keyboard';
 import { createPad } from './ui/pad';
+import { bindPanels } from './ui/panels';
 import { createPickView } from './ui/pick';
 import { renderProgress } from './ui/progress';
 import { showResult } from './ui/results';
 import { createSettings } from './ui/settings';
 import { isIOS } from './ui/silent-hint';
+import { bindThemeSwitch } from './ui/theme';
 import { createTapView } from './ui/tap-view';
 import { createWakeLock } from './ui/wake-lock';
 
@@ -21,6 +23,8 @@ let mode: Mode = 'tap';
 const store = createStore();
 const pad = createPad();
 const wakeLock = createWakeLock();
+const panels = bindPanels();
+bindThemeSwitch(store);
 const tapView = createTapView(store, pad);
 const engine = createEngine(store.settings, { frame: onFrame, finish: onFinish });
 const pickView = createPickView(store, {
@@ -38,6 +42,7 @@ const settingsPanel = createSettings(store, {
   calibrate() {
     if (engine.current()?.kind === 'calib') return stopRun();
     if (mode !== 'tap') setMode('tap');
+    panels.closeAll();
     startCalibration();
   },
 });
@@ -60,7 +65,7 @@ function stopRun(silent = false): void {
   tapView.sheet()?.hidePlayhead();
   if (!silent) {
     pad.big('');
-    pad.small(was.kind === 'calib' ? 'Kalibrering stoppet' : 'Stoppet. Trykk mellomrom for å starte på nytt');
+    pad.small(was.kind === 'calib' ? 'Kalibrering stoppet' : hint('Stoppet. Trykk mellomrom for å starte på nytt', 'Stoppet. Tapp for å starte på nytt'));
   }
   updateButtons();
 }
@@ -75,6 +80,7 @@ function startCalibration(): void {
 
 function startRun(kind: PlayRun['kind'], exercise = tapView.exercise()): void {
   stopRun(true);
+  panels.closeAll();
   engine.start(kind, exercise);
   if (kind === 'tap') { tapView.clearFeedback(); tapView.render(); }
   pad.small(kind === 'tap' ? 'Opptelling…' : 'Lytt');
@@ -111,7 +117,7 @@ function onFinish(run: Run): void {
   if (run.kind === 'calib') return finishCalibration(run.clicks, run.rawTaps);
   if (run.kind === 'tap') return finishTap(run);
   pad.big('');
-  pad.small(run.kind === 'listen' ? 'Nå er det din tur: trykk mellomrom' : '');
+  pad.small(run.kind === 'listen' ? hint('Nå er det din tur: trykk mellomrom', 'Nå er det din tur: tapp her') : '');
 }
 
 function finishTap(run: PlayRun): void {
@@ -123,7 +129,7 @@ function finishTap(run: PlayRun): void {
   renderProgress(store);
   showResult(res, run.exercise, suggestNudges(res.score, stats.recent.map((r) => r.s), settings.tempo, settings.level), applyNudge);
   pad.big('');
-  pad.small('Mellomrom for å prøve igjen, N for ny rytme');
+  pad.small(hint('Mellomrom for å prøve igjen, N for ny rytme', 'Tapp for å prøve igjen'));
 }
 
 function applyNudge(n: Nudge): void {
@@ -150,7 +156,7 @@ function finishCalibration(clicks: number[], taps: number[]): void {
   store.persist();
   settingsPanel.sync();
   $('calibMsg').textContent = `Forsinkelsen er satt til ${latency} ms for denne enheten.`;
-  pad.small('Kalibrert. Trykk mellomrom for å starte');
+  pad.small(hint(`Kalibrert til ${latency} ms. Trykk mellomrom for å starte`, `Kalibrert til ${latency} ms. Tapp for å starte`));
 }
 
 function tap(eventStamp: number): void {
@@ -163,6 +169,9 @@ function setMode(next: Mode): void {
   document.querySelectorAll<HTMLElement>('.modes button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.mode === mode)));
   $('tapMode').hidden = mode !== 'tap';
   $('pickMode').hidden = mode !== 'pick';
+  $('layout').classList.toggle('picking', mode === 'pick');
+  // The last tap result does not belong to the quiz.
+  $('side').classList.toggle('quiz', mode === 'pick');
   if (mode === 'pick') pickView.show();
   else tapView.render();
 }

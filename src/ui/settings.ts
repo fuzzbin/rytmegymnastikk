@@ -2,6 +2,7 @@ import { LEVEL_NAMES, familyOf } from '../model/meters';
 import type { MeterId } from '../model/types';
 import type { Settings, Store } from '../storage/store';
 import { $, button } from './dom';
+import { summaryText } from './summary';
 
 export interface SettingsHooks {
   /** Meter, level or bar count changed: a new rhythm is needed. */
@@ -46,6 +47,7 @@ export function createSettings(store: Store, hooks: SettingsHooks) {
     input('tapSound').checked = settings.tapSound;
     input('latency').value = String(settings.latency);
     $('latRead').textContent = String(settings.latency);
+    $('summaryBtn').textContent = summaryText(settings);
   }
 
   function setTempo(v: number): void {

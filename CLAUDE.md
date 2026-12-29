@@ -14,6 +14,10 @@ All text in the app is Norwegian (bokmål), with Norwegian music terms. The
 app is called Rytmegymnastikk (the prototype was "Rhythm Dojo"). `legacy/` is
 in English. The localStorage key keeps the old name so saved progress survives.
 
+The layout no longer follows the prototype: see
+`docs/superpowers/specs/2026-12-29-layout-a-design.md`. Notation, generator,
+scoring and timing still match it.
+
 ## Where this came from
 
 v1 was prototyped in a claude.ai chat as a single self-contained HTML

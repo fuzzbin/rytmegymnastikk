@@ -4,7 +4,7 @@ import { maxLevel } from '../model/patterns';
 import type { GeneratedExercise } from '../model/types';
 import type { ScoreResult } from '../scoring/match';
 import type { Store } from '../storage/store';
-import { $ } from './dom';
+import { $, hint } from './dom';
 import type { Pad } from './pad';
 import { hideResult } from './results';
 import { mountSheet, type MountedSheet } from './sheet';
@@ -41,7 +41,7 @@ export function createTapView(store: Store, pad: Pad) {
       ex = generate(settings.meter, settings.level, settings.bars, ex);
       clearFeedback();
       pad.big('');
-      pad.small('Tapp her eller trykk mellomrom for å starte');
+      pad.small(hint('Tapp her eller trykk mellomrom for å starte', 'Tapp her for å starte'));
       render();
     },
   };
