@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rhythm Dojo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Young+Serif&display=swap" rel="stylesheet">
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>Rhythm Dojo</h1>
+    <p class="lede">Read a rhythm you’ve never seen, count it, tap it. Then see exactly which notes you rushed, dragged or missed.</p>
+    <div class="modes" role="tablist" aria-label="Practice mode">
+      <button role="tab" aria-selected="true" data-mode="tap">Tap the rhythm</button>
+      <button role="tab" aria-selected="false" data-mode="pick">Hear and pick</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <main>
+      <section id="tapMode">
+        <p class="meta" id="meta"></p>
+        <div class="sheet" id="sheet" aria-label="Rhythm to read"></div>
+        <div class="legend" id="legend" hidden>
+          <span><i class="dot" style="background:var(--good)"></i>On time</span>
+          <span><i class="dot" style="background:var(--ok)"></i>A bit off</span>
+          <span><i class="dot" style="background:var(--bad)"></i>Missed</span>
+          <span><i class="tick"></i>Your tap</span>
+          <span>Numbers: ms early (−) or late (+)</span>
+        </div>
+        <div class="pad" id="pad" role="button" tabindex="0" aria-label="Tap pad">
+          <span class="pad-big" id="padBig" aria-live="off"></span>
+          <span class="pad-small" id="padSmall">Tap here or press Space to start</span>
+        </div>
+        <div class="actions">
+          <button class="btn primary" id="startBtn">Start</button>
+          <button class="btn" id="newBtn">New rhythm</button>
+          <button class="btn" id="hearBtn">Hear it</button>
+        </div>
+        <section class="result" id="result" hidden aria-live="polite">
+          <div class="score"><span id="scoreNum">0</span><small>%</small></div>
+          <div>
+            <p id="scoreLine"></p>
+            <p id="tipLine"></p>
+            <div class="nudges" id="nudges"></div>
+          </div>
+        </section>
+      </section>
+
+      <section id="pickMode" hidden>
+        <p class="meta">Listen to the rhythm, then pick the one you heard. This trains the link between sound and notation.</p>
+        <div class="pick-bar">
+          <button class="btn primary" id="pickPlay">Play</button>
+          <span class="pick-score" id="pickScore"></span>
+        </div>
+        <div class="choices" id="choices"></div>
+        <div class="pick-foot">
+          <p id="pickMsg" aria-live="polite"></p>
+          <button class="btn" id="pickNext" hidden>Next rhythm</button>
+        </div>
+      </section>
+    </main>
+
+    <aside>
+      <div class="panel">
+        <h2>Settings</h2>
+        <div class="field">
+          <span class="lbl">Time signature</span>
+          <div class="seg" id="meterSeg"></div>
+        </div>
+        <div class="field">
+          <label for="levelSel">Level</label>
+          <select id="levelSel"></select>
+        </div>
+        <div class="field">
+          <span class="lbl">Bars</span>
+          <div class="seg" id="barsSeg"></div>
+        </div>
+        <div class="field">
+          <span class="lbl" id="tempoLbl">Tempo</span>
+          <div class="tempo">
+            <button id="tempoDown" aria-label="Slower">−</button>
+            <input type="range" id="tempo" min="30" max="220" step="1" aria-labelledby="tempoLbl">
+            <button id="tempoUp" aria-label="Faster">+</button>
+          </div>
+          <div class="tempo-read" id="tempoRead"></div>
+        </div>
+        <div class="field">
+          <label for="clickSel">Metronome while you tap</label>
+          <select id="clickSel">
+            <option value="sub">Beats and subdivisions</option>
+            <option value="beats">Beats only</option>
+            <option value="off">Count-in only</option>
+          </select>
+        </div>
+        <div class="field">
+          <span class="lbl">Count-in</span>
+          <div class="seg" id="countSeg"></div>
+        </div>
+        <div class="field">
+          <label class="check"><input type="checkbox" id="showCounts"> Show counting under notes</label>
+          <label class="check"><input type="checkbox" id="followLine"> Show moving line</label>
+          <label class="check"><input type="checkbox" id="tapSound"> Sound on tap</label>
+        </div>
+        <div class="field">
+          <label for="latency">Tap delay compensation: <span id="latRead"></span> ms</label>
+          <div class="calib-row">
+            <input type="range" id="latency" min="0" max="250" step="1">
+            <button class="btn" id="calibBtn">Calibrate</button>
+          </div>
+          <p class="hint" id="calibMsg">Use Calibrate once per device, especially with Bluetooth headphones.</p>
+        </div>
+      </div>
+      <div class="panel">
+        <h2 id="progTitle">Your progress</h2>
+        <div id="progress"></div>
+      </div>
+    </aside>
+  </div>
+
+  <footer>Keys: <kbd>Space</kbd> start or tap, <kbd>N</kbd> new rhythm, <kbd>Esc</kbd> stop.</footer>
+</div>
+
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>
