@@ -1,0 +1,36 @@
+import { describe, expect, it } from 'vitest';
+import { generate } from '../src/model/generator';
+import { METERS } from '../src/model/meters';
+import type { Exercise, MeterId } from '../src/model/types';
+import { tickToX, type SheetOptions } from '../src/notation/layout';
+import { renderSheet } from '../src/notation/render';
+import { scoreRun } from '../src/scoring/match';
+import { loadLegacy, seeded } from './legacy';
+
+function legacyRender(legacy: any, ex: Exercise, width: number, o: SheetOptions) {
+  const el = { clientWidth: width, innerHTML: '', querySelectorAll: () => [] };
+  const copy = structuredClone(ex); // the prototype writes x onto events
+  const layout = legacy.renderSheet(el, copy, o);
+  return { html: el.innerHTML, layout };
+}
+
+describe('renderSheet', () => {
+  it('produces the same SVG as the prototype', () => {
+    const legacy = loadLegacy(), random = seeded(7);
+    for (const meter of Object.keys(METERS) as MeterId[])
+      for (let level = 1; level <= 6; level++)
+        for (let i = 0; i < 6; i++) {
+          const ex = generate(meter, level, [1, 2, 4][i % 3], null, random);
+          const tapTicks = ex.events.map((e) => e.tick + random() - 0.5);
+          const res = scoreRun({ exercise: ex, tStart: 1, tEnd: 1 + ex.totalTicks * 0.05, spt: 0.05, rawTaps: tapTicks.map((t) => 1 + t * 0.05), latencyMs: 0 });
+          for (const width of [0, 320, 700, 1100])
+            for (const o of [{}, { counts: true }, { compact: true }, { counts: true, feedback: res }] as SheetOptions[]) {
+              const old = legacyRender(legacy, ex, width, o);
+              const sheet = renderSheet(ex, width, o);
+              expect(sheet.html).toBe(old.html);
+              for (const t of [0, ex.totalTicks / 3, ex.totalTicks - 0.01])
+                expect(tickToX(sheet.layout, ex, t)).toEqual(legacy.tickToX(old.layout, ex, t));
+            }
+        }
+  });
+});
