@@ -10,6 +10,9 @@ sight-reading, subdivision and playing at higher tempos.
 He works in English and Norwegian. In Norwegian, use established English
 technical terms (stack, build, commit), not Norwegian translations.
 
+All text in the app is Norwegian (bokmål), with Norwegian music terms. The
+name Rhythm Dojo stays. `legacy/` is in English.
+
 ## Where this came from
 
 v1 was prototyped in a claude.ai chat as a single self-contained HTML

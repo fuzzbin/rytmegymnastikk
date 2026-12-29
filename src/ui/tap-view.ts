@@ -19,9 +19,9 @@ export function createTapView(store: Store, pad: Pad) {
   function render(): void {
     if (!ex) return;
     const lvlName = LEVEL_NAMES[familyOf(settings.meter)][Math.min(settings.level, maxLevel(settings.meter)) - 1];
-    const meterName = settings.meter === '2/2' ? 'Cut time' : settings.meter;
-    const beatNote = settings.meter === '6/8' ? ' (dotted-quarter beat)' : settings.meter === '2/2' ? ' (half-note beat)' : '';
-    $('meta').innerHTML = `<strong>Level ${settings.level}</strong>, ${lvlName.toLowerCase()}. ${meterName} at ${settings.tempo} bpm${beatNote}.`;
+    const meterName = settings.meter === '2/2' ? 'Alla breve' : settings.meter;
+    const beatNote = settings.meter === '6/8' ? ' (slag på punktert fjerdedel)' : settings.meter === '2/2' ? ' (slag på halvnote)' : '';
+    $('meta').innerHTML = `<strong>Nivå ${settings.level}</strong>, ${lvlName.toLowerCase()}. ${meterName} i ${settings.tempo} bpm${beatNote}.`;
     sheet = mountSheet($('sheet'), ex, { counts: settings.showCounts, feedback });
     $('legend').hidden = !feedback;
   }
@@ -41,7 +41,7 @@ export function createTapView(store: Store, pad: Pad) {
       ex = generate(settings.meter, settings.level, settings.bars, ex);
       clearFeedback();
       pad.big('');
-      pad.small('Tap here or press Space to start');
+      pad.small('Tapp her eller trykk mellomrom for å starte');
       render();
     },
   };

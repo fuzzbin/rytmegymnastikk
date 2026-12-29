@@ -20,8 +20,8 @@ export function createPickView(store: Store, hooks: PickHooks) {
 
   function renderScore(): void {
     $('pickScore').textContent = stats.total
-      ? `${stats.right} of ${stats.total} right, streak ${stats.streak} (best ${stats.best})`
-      : 'Press Play to hear the first rhythm';
+      ? `${stats.right} av ${stats.total} riktige, ${stats.streak} på rad (beste ${stats.best})`
+      : 'Trykk Spill av for å høre den første rytmen';
   }
 
   function renderSheets(): void {
@@ -33,7 +33,7 @@ export function createPickView(store: Store, hooks: PickHooks) {
       const b = document.createElement('button');
       b.className = 'choice';
       b.innerHTML = `<span class="letter">${'ABC'[i]}</span><div class="mini"></div>`;
-      b.setAttribute('aria-label', `Option ${'ABC'[i]}`);
+      b.setAttribute('aria-label', `Alternativ ${'ABC'[i]}`);
       b.addEventListener('click', () => answer(i, b));
       return b;
     });
@@ -67,7 +67,7 @@ export function createPickView(store: Store, hooks: PickHooks) {
     if (ok) { stats.right++; stats.streak++; stats.best = Math.max(stats.best, stats.streak); }
     else stats.streak = 0;
     store.persist();
-    $('pickMsg').textContent = ok ? 'Right.' : `Not that one. It was ${'ABC'[options.indexOf(ex!)]}. Press Play to hear it again while you read it.`;
+    $('pickMsg').textContent = ok ? 'Riktig.' : `Ikke den. Det var ${'ABC'[options.indexOf(ex!)]}. Trykk Spill av for å høre den igjen mens du leser.`;
     $('pickNext').hidden = false;
     renderScore();
     $('pickNext').focus();

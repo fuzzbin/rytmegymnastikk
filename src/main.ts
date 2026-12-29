@@ -48,10 +48,10 @@ const tapping = () => running() === 'tap' || running() === 'calib';
 function updateButtons(): void {
   const kind = running();
   wakeLock.hold(!!kind);
-  $('startBtn').textContent = kind === 'tap' ? 'Stop' : 'Start';
-  $('hearBtn').textContent = kind === 'listen' ? 'Stop' : 'Hear it';
-  $('pickPlay').textContent = kind === 'pick' ? 'Stop' : 'Play';
-  $('calibBtn').textContent = kind === 'calib' ? 'Stop' : 'Calibrate';
+  $('startBtn').textContent = kind === 'tap' ? 'Stopp' : 'Start';
+  $('hearBtn').textContent = kind === 'listen' ? 'Stopp' : 'Hør den';
+  $('pickPlay').textContent = kind === 'pick' ? 'Stopp' : 'Spill av';
+  $('calibBtn').textContent = kind === 'calib' ? 'Stopp' : 'Kalibrer';
 }
 
 function stopRun(silent = false): void {
@@ -60,7 +60,7 @@ function stopRun(silent = false): void {
   tapView.sheet()?.hidePlayhead();
   if (!silent) {
     pad.big('');
-    pad.small(was.kind === 'calib' ? 'Calibration stopped' : 'Stopped. Press Space to start again');
+    pad.small(was.kind === 'calib' ? 'Kalibrering stoppet' : 'Stoppet. Trykk mellomrom for å starte på nytt');
   }
   updateButtons();
 }
@@ -69,7 +69,7 @@ function startCalibration(): void {
   stopRun(true);
   engine.startCalibration();
   pad.big('');
-  pad.small('Tap along with every click');
+  pad.small('Tapp på hvert klikk');
   updateButtons();
 }
 
@@ -77,7 +77,7 @@ function startRun(kind: PlayRun['kind'], exercise = tapView.exercise()): void {
   stopRun(true);
   engine.start(kind, exercise);
   if (kind === 'tap') { tapView.clearFeedback(); tapView.render(); }
-  pad.small(kind === 'tap' ? 'Count in…' : 'Listen');
+  pad.small(kind === 'tap' ? 'Opptelling…' : 'Lytt');
   updateButtons();
 }
 
@@ -97,7 +97,7 @@ function onFrame(run: Run, heard: number): void {
     pad.big(b >= 0 ? String((b % run.beats) + 1) : '');
     return;
   }
-  if (run.kind === 'tap' && pad.smallText() !== 'Tap each note') { pad.small('Tap each note'); pad.big('●'); }
+  if (run.kind === 'tap' && pad.smallText() !== 'Tapp hver note') { pad.small('Tapp hver note'); pad.big('●'); }
   if (run.kind === 'listen') pad.big('♪');
   const tick = (heard - run.tStart) / run.spt;
   const sheet = tapView.sheet();
@@ -111,7 +111,7 @@ function onFinish(run: Run): void {
   if (run.kind === 'calib') return finishCalibration(run.clicks, run.rawTaps);
   if (run.kind === 'tap') return finishTap(run);
   pad.big('');
-  pad.small(run.kind === 'listen' ? 'Now you try it: press Space' : '');
+  pad.small(run.kind === 'listen' ? 'Nå er det din tur: trykk mellomrom' : '');
 }
 
 function finishTap(run: PlayRun): void {
@@ -123,7 +123,7 @@ function finishTap(run: PlayRun): void {
   renderProgress(store);
   showResult(res, run.exercise, suggestNudges(res.score, stats.recent.map((r) => r.s), settings.tempo, settings.level), applyNudge);
   pad.big('');
-  pad.small('Space to try again, N for a new rhythm');
+  pad.small('Mellomrom for å prøve igjen, N for ny rytme');
 }
 
 function applyNudge(n: Nudge): void {
@@ -142,15 +142,15 @@ function finishCalibration(clicks: number[], taps: number[]): void {
   pad.big('');
   const latency = calibrationLatency(clicks, taps);
   if (latency === null) {
-    $('calibMsg').textContent = 'Not enough taps landed near the clicks. Try Calibrate again and tap with every click.';
-    pad.small('Calibration didn’t finish');
+    $('calibMsg').textContent = 'For få tapp traff nær klikkene. Kalibrer på nytt og tapp på hvert klikk.';
+    pad.small('Kalibreringen ble ikke fullført');
     return;
   }
   store.settings.latency = latency;
   store.persist();
   settingsPanel.sync();
-  $('calibMsg').textContent = `Tap delay set to ${latency} ms for this device.`;
-  pad.small('Calibrated. Press Space to start');
+  $('calibMsg').textContent = `Forsinkelsen er satt til ${latency} ms for denne enheten.`;
+  pad.small('Kalibrert. Trykk mellomrom for å starte');
 }
 
 function tap(eventStamp: number): void {

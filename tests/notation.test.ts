@@ -11,7 +11,12 @@ function legacyRender(legacy: any, ex: Exercise, width: number, o: SheetOptions)
   const el = { clientWidth: width, innerHTML: '', querySelectorAll: () => [] };
   const copy = structuredClone(ex); // the prototype writes x onto events
   const layout = legacy.renderSheet(el, copy, o);
-  return { html: el.innerHTML, layout };
+  // Intentional differences: Norwegian counting syllables and labels.
+  const html = el.innerHTML
+    .replace(/>(\(?)trip(\)?)</g, '>$1tri$2<')
+    .replace(/>(\(?)let(\)?)</g, '>$1ol$2<')
+    .replace(/Rhythm notation, row/g, 'Noter, linje');
+  return { html, layout };
 }
 
 describe('renderSheet', () => {

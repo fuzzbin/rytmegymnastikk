@@ -84,19 +84,19 @@ describe('feedback text', () => {
   const base: ScoreResult = { score: 70, total: 8, onTime: 6, miss: 0, extras: 0, notes: {}, tapTicks: [], mean: 0, meanBeat: 0, meanOff: 0, nOff: 0, missAfterRest: 0 };
   const tied = bar('4/4', ['4~ 8 8', 2], ['2', 2]);
   it.each<[string, Partial<ScoreResult>, RegExp]>([
-    ['many misses', { miss: 3 }, /Drop the tempo/],
-    ['extra taps with ties', { extras: 2 }, /tie means hold/],
-    ['misses after rests', { missAfterRest: 2 }, /after a rest/],
-    ['late off-beats', { nOff: 3, meanOff: 0.05 }, /off-beat notes were late by about 50 ms/],
-    ['rushing', { mean: -0.03 }, /rushing by about 30 ms/],
-    ['dragging', { mean: 0.04 }, /40 ms behind/],
-    ['a clean run', { score: 95 }, /^Clean/],
-    ['nothing in particular', {}, /red and amber dots/],
+    ['many misses', { miss: 3 }, /Senk tempoet/],
+    ['extra taps with ties', { extras: 2 }, /overbinding betyr hold/],
+    ['misses after rests', { missAfterRest: 2 }, /rett etter en pause/],
+    ['late off-beats', { nOff: 3, meanOff: 0.05 }, /mellom slagene kom omtrent 50 ms for sent/],
+    ['rushing', { mean: -0.03 }, /i snitt 30 ms foran/],
+    ['dragging', { mean: 0.04 }, /40 ms bak/],
+    ['a clean run', { score: 95 }, /^Rent spilt/],
+    ['nothing in particular', {}, /røde og gule prikkene/],
   ])('gives advice for %s', (_, over, expected) => {
     expect(tipFor({ ...base, ...over }, tied)).toMatch(expected);
   });
   it('summarises the run', () => {
-    expect(scoreLine({ ...base, miss: 1, extras: 2 })).toBe('6 of 8 notes on time, 1 missed, 2 extra taps.');
-    expect(scoreLine({ ...base, extras: 1 })).toBe('6 of 8 notes on time, 1 extra tap.');
+    expect(scoreLine({ ...base, miss: 1, extras: 2 })).toBe('6 av 8 noter i tide, 1 bom, 2 ekstra tapp.');
+    expect(scoreLine({ ...base, extras: 1 })).toBe('6 av 8 noter i tide, 1 ekstra tapp.');
   });
 });

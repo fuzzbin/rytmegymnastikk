@@ -127,7 +127,7 @@ export function renderSheet(ex: Exercise, containerWidth: number, o: SheetOption
       tapByRow[ri].forEach((tx) => { g += `<line x1="${f(tx)}" y1="${fbY - 9}" x2="${f(tx)}" y2="${fbY + 9}" stroke="var(--brass)" stroke-width="2.2" stroke-linecap="round"/>`; });
     }
     g += `<line class="ph" x1="0" y1="6" x2="0" y2="${h - 4}" stroke="var(--brass)" stroke-width="2.5" visibility="hidden"/>`;
-    html += `<svg viewBox="0 0 ${W} ${h}" width="${W}" height="${h}" role="img" aria-label="Rhythm notation, row ${ri + 1}">${g}</svg>`;
+    html += `<svg viewBox="0 0 ${W} ${h}" width="${W}" height="${h}" role="img" aria-label="Noter, linje ${ri + 1}">${g}</svg>`;
   });
   return { layout, html };
 }

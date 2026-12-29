@@ -2,24 +2,24 @@ import type { Exercise } from '../model/types';
 import type { ScoreResult } from './match';
 
 export function scoreLine(res: ScoreResult): string {
-  let line = `${res.onTime} of ${res.total} notes on time`;
-  if (res.miss) line += `, ${res.miss} missed`;
-  if (res.extras) line += `, ${res.extras} extra tap${res.extras > 1 ? 's' : ''}`;
+  let line = `${res.onTime} av ${res.total} noter i tide`;
+  if (res.miss) line += `, ${res.miss} bom`;
+  if (res.extras) line += `, ${res.extras} ekstra tapp`;
   return line + '.';
 }
 
 export function tipFor(res: ScoreResult, ex: Exercise): string {
   const ms = (v: number) => Math.abs(Math.round(v * 1000));
   if (res.miss > res.total / 3)
-    return 'Many notes went by without a tap. Drop the tempo until you can read one beat ahead of where you’re playing, then build speed back up.';
+    return 'Mange noter gikk forbi uten et tapp. Senk tempoet til du klarer å lese ett slag foran der du spiller, og øk deretter gradvis.';
   if (res.extras >= 2 && ex.events.some((e) => e.tiedFrom))
-    return 'Extra taps often land on tied notes. A tie means hold, so the second note is silent: count it, don’t play it.';
+    return 'Ekstra tapp havner ofte på overbundne noter. En overbinding betyr hold, så den andre noten er stum: tell den, ikke spill den.';
   if (res.missAfterRest >= 2)
-    return `${res.missAfterRest} of the misses came right after a rest. Count rests out loud (“1 &”) instead of waiting them out, and the next entry will be there.`;
+    return `${res.missAfterRest} av bommene kom rett etter en pause. Tell pausene høyt («1 &») i stedet for å vente dem ut, så sitter neste innsats.`;
   if (res.nOff >= 2 && Math.abs(res.meanOff) > 0.03 && Math.abs(res.meanOff) > Math.abs(res.meanBeat) + 0.015)
-    return `Your off-beat notes were ${res.meanOff < 0 ? 'early' : 'late'} by about ${ms(res.meanOff)} ms, while on-beat notes were steadier. Say the subdivisions (“1 e & a”) under your breath so the off-beats have a place to land.`;
-  if (res.mean < -0.02) return `You were rushing by about ${ms(res.mean)} ms on average. Let each note sit on the click rather than reaching for it.`;
-  if (res.mean > 0.025) return `You were landing about ${ms(res.mean)} ms behind on average. Feel the subdivision before each note so you arrive with the beat, not after it.`;
-  if (res.score >= 90) return 'Clean. Hide the counting and the moving line, or switch the metronome to count-in only, to make it a real sight-reading test.';
-  return 'Look at where the red and amber dots cluster: that rhythm figure is the one to drill. Try again at a slower tempo if it keeps slipping.';
+    return `Notene mellom slagene kom omtrent ${ms(res.meanOff)} ms for ${res.meanOff < 0 ? 'tidlig' : 'sent'}, mens notene på slaget var jevnere. Tell underdelingene («1 e & a») inni deg, så får de et sted å lande.`;
+  if (res.mean < -0.02) return `Du lå i snitt ${ms(res.mean)} ms foran. La hver note hvile på klikket i stedet for å strekke deg etter det.`;
+  if (res.mean > 0.025) return `Du lå i snitt ${ms(res.mean)} ms bak. Kjenn underdelingen før hver note, så kommer du sammen med slaget og ikke etter.`;
+  if (res.score >= 90) return 'Rent spilt. Skjul tellingen og den løpende streken, eller velg bare opptelling på metronomen, så blir det en ekte prima vista-test.';
+  return 'Se hvor de røde og gule prikkene samler seg: det er den rytmefiguren du bør øve på. Prøv saktere hvis den fortsetter å glippe.';
 }

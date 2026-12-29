@@ -9,8 +9,8 @@ export const METERS: Record<MeterId, Meter> = {
 };
 
 export const LEVEL_NAMES: Record<Family, string[]> = {
-  simple: ['Whole, half and quarter notes', 'Eighth notes', 'Eighth rests and dotted quarters', 'Syncopation and ties', 'Sixteenth notes', 'Triplets and tricky sixteenths'],
-  compound: ['Dotted quarters and quarter-eighth', 'Eighth rests', 'Dotted eighths and sixteenths', 'Running sixteenths', 'Ties across the beat', 'Syncopated sixteenths'],
+  simple: ['Hel-, halv- og fjerdedelsnoter', 'Åttendedeler', 'Åttendedelspauser og punkterte fjerdedeler', 'Synkoper og overbindinger', 'Sekstendedeler', 'Trioler og vriene sekstendedeler'],
+  compound: ['Punkterte fjerdedeler og fjerdedel–åttendedel', 'Åttendedelspauser', 'Punkterte åttendedeler og sekstendedeler', 'Løpende sekstendedeler', 'Overbindinger over slaget', 'Synkoperte sekstendedeler'],
 };
 
 export const isMeterId = (v: unknown): v is MeterId => typeof v === 'string' && Object.hasOwn(METERS, v);

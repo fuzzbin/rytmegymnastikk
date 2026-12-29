@@ -49,6 +49,9 @@ describe('counting', () => {
   it('matches the prototype at every tick', () => {
     const legacy = loadLegacy();
     for (const meter of meters)
-      for (let pos = 0; pos < METERS[meter].bar; pos++) expect(countLabel(meter, pos)).toBe(legacy.countLabel(meter, pos));
+      for (let pos = 0; pos < METERS[meter].bar; pos++) {
+        const old: string = legacy.countLabel(meter, pos);
+        expect(countLabel(meter, pos)).toBe(({ trip: 'tri', let: 'ol' } as Record<string, string>)[old] ?? old);
+      }
   });
 });

@@ -4,7 +4,7 @@ import { $ } from './dom';
 
 export function renderProgress({ settings, stats }: Store): void {
   const names = LEVEL_NAMES[familyOf(settings.meter)];
-  $('progTitle').textContent = `Your progress in ${settings.meter === '2/2' ? 'cut time' : settings.meter}`;
+  $('progTitle').textContent = `Din fremgang i ${settings.meter === '2/2' ? 'alla breve' : settings.meter}`;
   let html = '';
   for (let l = 1; l <= 6; l++) {
     const s = stats[`${settings.meter}|${l}`];
@@ -15,6 +15,6 @@ export function renderProgress({ settings, stats }: Store): void {
       <span class="val">${avg === null ? '–' : avg + '%'}</span>
       <span class="meter"><i style="width:${avg || 0}%"></i></span></div>`;
   }
-  html += `<p class="hint">Bars show your average over the last five runs. Three runs at 90% or better unlock a level-up suggestion.</p>`;
+  html += `<p class="hint">Søylene viser snittet av de fem siste forsøkene. Tre forsøk på 90 % eller bedre gir forslag om neste nivå.</p>`;
   $('progress').innerHTML = html;
 }

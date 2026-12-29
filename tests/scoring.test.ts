@@ -6,7 +6,6 @@ import type { Exercise, MeterId } from '../src/model/types';
 import { calibrationLatency } from '../src/scoring/calibration';
 import { scoreRun } from '../src/scoring/match';
 import { suggestNudges } from '../src/scoring/nudges';
-import { tipFor } from '../src/scoring/tips';
 import { loadLegacy, seeded } from './legacy';
 
 const run = (exercise: Exercise, rawTaps: number[], latencyMs = 0) => {
@@ -57,7 +56,6 @@ describe('scoreRun', () => {
           const old = legacy.scoreRun({ ex, tStart, tEnd, spt, rawTaps });
           const res = scoreRun({ exercise: ex, tStart, tEnd, spt, rawTaps, latencyMs: 30 });
           expect(res).toEqual(old);
-          expect(tipFor(res, ex)).toBe(legacy.tipFor(old, ex));
         }
   });
 });

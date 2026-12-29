@@ -22,10 +22,9 @@ export function seeded(seed: number): () => number {
 /** Runs the prototype's own pure functions, for side-by-side comparison. */
 export function loadLegacy(seed = 1) {
   const code = between("const DUR = ", '/* ---------- Audio')
-    + between('function scoreRun', 'function finishTap')
-    + between('function tipFor', '/* ---------- Calibration');
+    + between('function scoreRun', 'function finishTap');
   const math = Object.create(Math) as Math;
   math.random = seeded(seed);
   return new Function('Math', `${code}
-    return { PATS, METERS, settings, generate, mutate, signature, countLabel, renderSheet, tickToX, scoreRun, tipFor };`)(math) as any;
+    return { PATS, METERS, settings, generate, mutate, signature, countLabel, renderSheet, tickToX, scoreRun };`)(math) as any;
 }

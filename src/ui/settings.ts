@@ -54,11 +54,11 @@ export function createSettings(store: Store, hooks: SettingsHooks) {
     hooks.tempoChanged();
   }
 
-  segment('meterSeg', ['4/4', '3/4', '2/4', '2/2', '6/8'], ['4/4', '3/4', '2/4', 'Cut', '6/8'], () => settings.meter,
+  segment('meterSeg', ['4/4', '3/4', '2/4', '2/2', '6/8'], ['4/4', '3/4', '2/4', '2/2', '6/8'], () => settings.meter,
     (v) => { settings.meter = v as MeterId; store.persist(); fillLevels(); hooks.exerciseChanged(); });
   segment('barsSeg', ['1', '2', '4'], ['1', '2', '4'], () => settings.bars,
     (v) => { settings.bars = Number(v); store.persist(); hooks.exerciseChanged(); });
-  segment('countSeg', ['1', '2'], ['1 bar', '2 bars'], () => settings.countIn,
+  segment('countSeg', ['1', '2'], ['1 takt', '2 takter'], () => settings.countIn,
     (v) => { settings.countIn = Number(v); store.persist(); });
 
   const on = (id: string, type: string, fn: (el: HTMLInputElement) => void) => $(id).addEventListener(type, (e) => fn(e.target as HTMLInputElement));
