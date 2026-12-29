@@ -1,1 +1,201 @@
 import './style.css';
+import { createEngine, type PlayRun, type Run } from './audio/run';
+import { calibrationLatency } from './scoring/calibration';
+import { scoreRun } from './scoring/match';
+import { suggestNudges, type Nudge } from './scoring/nudges';
+import { createStore, recordRun } from './storage/store';
+import { $ } from './ui/dom';
+import { bindKeyboard } from './ui/keyboard';
+import { createPad } from './ui/pad';
+import { createPickView } from './ui/pick';
+import { renderProgress } from './ui/progress';
+import { showResult } from './ui/results';
+import { createSettings } from './ui/settings';
+import { createTapView } from './ui/tap-view';
+
+type Mode = 'tap' | 'pick';
+let mode: Mode = 'tap';
+
+const store = createStore();
+const pad = createPad();
+const tapView = createTapView(store, pad);
+const engine = createEngine(store.settings, { frame: onFrame, finish: onFinish });
+const pickView = createPickView(store, {
+  stopRun: () => stopRun(true),
+  play: (ex) => startRun('pick', ex),
+});
+const settingsPanel = createSettings(store, {
+  exerciseChanged() {
+    if (mode === 'tap') newRhythm(); else pickView.newRound(false);
+    renderProgress(store);
+  },
+  tempoChanged() { if (tapView.exercise() && !engine.current()) tapView.render(); },
+  countsToggled() { if (!engine.current()) tapView.render(); },
+  stopRun: () => stopRun(true),
+  calibrate() {
+    if (engine.current()?.kind === 'calib') return stopRun();
+    if (mode !== 'tap') setMode('tap');
+    startCalibration();
+  },
+});
+
+const running = () => engine.current()?.kind;
+const tapping = () => running() === 'tap' || running() === 'calib';
+
+function updateButtons(): void {
+  const kind = running();
+  $('startBtn').textContent = kind === 'tap' ? 'Stop' : 'Start';
+  $('hearBtn').textContent = kind === 'listen' ? 'Stop' : 'Hear it';
+  $('pickPlay').textContent = kind === 'pick' ? 'Stop' : 'Play';
+  $('calibBtn').textContent = kind === 'calib' ? 'Stop' : 'Calibrate';
+}
+
+function stopRun(silent = false): void {
+  const was = engine.stop();
+  if (!was) return;
+  tapView.sheet()?.hidePlayhead();
+  if (!silent) {
+    pad.big('');
+    pad.small(was.kind === 'calib' ? 'Calibration stopped' : 'Stopped. Press Space to start again');
+  }
+  updateButtons();
+}
+
+function startCalibration(): void {
+  stopRun(true);
+  engine.startCalibration();
+  pad.big('');
+  pad.small('Tap along with every click');
+  updateButtons();
+}
+
+function startRun(kind: PlayRun['kind'], exercise = tapView.exercise()): void {
+  stopRun(true);
+  engine.start(kind, exercise);
+  if (kind === 'tap') { tapView.clearFeedback(); tapView.render(); }
+  pad.small(kind === 'tap' ? 'Count in…' : 'Listen');
+  updateButtons();
+}
+
+function newRhythm(): void {
+  stopRun(true);
+  tapView.newRhythm();
+}
+
+function onFrame(run: Run, now: number): void {
+  if (run.kind === 'calib') {
+    const i = Math.floor((now - run.t0) / run.spb);
+    pad.big(i >= 0 && i < run.clicks.length ? String((i % 4) + 1) : '');
+    return;
+  }
+  if (now < run.tStart) {
+    const b = Math.floor((now - run.t0) / run.spb);
+    pad.big(b >= 0 ? String((b % run.beats) + 1) : '');
+    return;
+  }
+  if (run.kind === 'tap' && pad.smallText() !== 'Tap each note') { pad.small('Tap each note'); pad.big('●'); }
+  if (run.kind === 'listen') pad.big('♪');
+  const tick = (now - run.tStart) / run.spt;
+  const sheet = tapView.sheet();
+  if (store.settings.follow && run.kind !== 'pick' && tick < run.exercise.totalTicks) sheet?.movePlayhead(tick);
+  else sheet?.hidePlayhead();
+}
+
+function onFinish(run: Run): void {
+  tapView.sheet()?.hidePlayhead();
+  updateButtons();
+  if (run.kind === 'calib') return finishCalibration(run.clicks, run.rawTaps);
+  if (run.kind === 'tap') return finishTap(run);
+  pad.big('');
+  pad.small(run.kind === 'listen' ? 'Now you try it: press Space' : '');
+}
+
+function finishTap(run: PlayRun): void {
+  const { settings } = store;
+  const res = scoreRun({ ...run, latencyMs: settings.latency });
+  tapView.setFeedback(res);
+  const stats = recordRun(store.stats, `${run.exercise.meter}|${settings.level}`, res.score, settings.tempo);
+  store.persist();
+  renderProgress(store);
+  showResult(res, run.exercise, suggestNudges(res.score, stats.recent.map((r) => r.s), settings.tempo, settings.level), applyNudge);
+  pad.big('');
+  pad.small('Space to try again, N for a new rhythm');
+}
+
+function applyNudge(n: Nudge): void {
+  if (n.kind === 'levelUp') {
+    store.settings.level = n.level;
+    store.persist();
+    settingsPanel.sync();
+    newRhythm();
+    return;
+  }
+  settingsPanel.setTempo(n.bpm);
+  if (n.kind === 'faster') newRhythm();
+}
+
+function finishCalibration(clicks: number[], taps: number[]): void {
+  pad.big('');
+  const latency = calibrationLatency(clicks, taps);
+  if (latency === null) {
+    $('calibMsg').textContent = 'Not enough taps landed near the clicks. Try Calibrate again and tap with every click.';
+    pad.small('Calibration didn’t finish');
+    return;
+  }
+  store.settings.latency = latency;
+  store.persist();
+  settingsPanel.sync();
+  $('calibMsg').textContent = `Tap delay set to ${latency} ms for this device.`;
+  pad.small('Calibrated. Press Space to start');
+}
+
+function tap(eventStamp: number): void {
+  if (engine.tap(eventStamp)) pad.flash();
+}
+
+function setMode(next: Mode): void {
+  stopRun(true);
+  mode = next;
+  document.querySelectorAll<HTMLElement>('.modes button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.mode === mode)));
+  $('tapMode').hidden = mode !== 'tap';
+  $('pickMode').hidden = mode !== 'pick';
+  if (mode === 'pick') pickView.show();
+  else tapView.render();
+}
+
+$('startBtn').addEventListener('click', () => { if (running() === 'tap') stopRun(); else startRun('tap'); });
+$('newBtn').addEventListener('click', newRhythm);
+$('hearBtn').addEventListener('click', () => { if (running() === 'listen') stopRun(); else startRun('listen'); });
+$('pickPlay').addEventListener('click', () => { if (running() === 'pick') stopRun(true); else startRun('pick', pickView.current()); });
+document.querySelectorAll<HTMLElement>('.modes button').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode as Mode)));
+
+pad.el.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  if (tapping()) tap(e.timeStamp);
+  else if (!running() || running() === 'listen') startRun('tap');
+});
+pad.el.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !running()) { e.preventDefault(); startRun('tap'); } });
+
+bindKeyboard({
+  tapping,
+  running: () => !!running(),
+  tapMode: () => mode === 'tap',
+  tap,
+  start: () => startRun('tap'),
+  stop: () => stopRun(),
+  newRhythm,
+});
+document.addEventListener('visibilitychange', () => { if (document.hidden && running()) stopRun(); });
+
+let resizeTimer: ReturnType<typeof setTimeout>;
+window.addEventListener('resize', () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => {
+    if (running() === 'tap') return;
+    if (mode === 'tap') tapView.render(); else pickView.resize();
+  }, 150);
+});
+
+newRhythm();
+renderProgress(store);
+void document.fonts?.ready.then(() => { if (!engine.current()) tapView.render(); });
