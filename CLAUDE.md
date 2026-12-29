@@ -1,4 +1,4 @@
-# Rhythm Dojo
+# Rytmegymnastikk
 
 A rhythm sight-reading trainer for musicians. You read freshly generated
 rhythms in standard notation, tap them in time with a metronome, and get
@@ -11,7 +11,8 @@ He works in English and Norwegian. In Norwegian, use established English
 technical terms (stack, build, commit), not Norwegian translations.
 
 All text in the app is Norwegian (bokmål), with Norwegian music terms. The
-name Rhythm Dojo stays. `legacy/` is in English.
+app is called Rytmegymnastikk (the prototype was "Rhythm Dojo"). `legacy/` is
+in English. The localStorage key keeps the old name so saved progress survives.
 
 ## Where this came from
 
@@ -76,7 +77,7 @@ from `legacy/rhythm-dojo.html`.
 - vite-plugin-pwa (offline, installable on phone and iPad)
 - Deploy to GitHub Pages with a GitHub Actions workflow. The repo is
   `fuzzbin/rytmegymnastikk`, so set Vite `base` to `/rytmegymnastikk/`.
-  The app itself is still called Rhythm Dojo.
+  The app is called Rytmegymnastikk.
 
 ## Structure
 
