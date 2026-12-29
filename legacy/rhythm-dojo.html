@@ -1,0 +1,1164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rhythm Dojo</title>
+<meta name="claude:search" content="An interactive rhythm sight-reading trainer. You read freshly generated rhythms in standard notation and tap them in time with a metronome, then see how early or late each note landed. Six levels from quarter notes to sixteenths, triplets, ties and syncopation, in 4/4, 3/4, 2/4, cut time and 6/8, plus a listen-and-pick ear quiz. Like a rhythm reading drill or metronome practice tool for musicians.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Young+Serif&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#E3E7EC; --sheet:#FCFCFA; --ink:#1B2130; --muted:#5C6678; --rule:#C9CFD8;
+  --brass:#8E6217; --on-brass:#FFFFFF; --brass-soft:#F1E6CD;
+  --good:#2B7650; --ok:#AD7210; --bad:#B23827;
+  --pad:#1B2130; --pad-ink:#F3EBDA; --pad-dim:#A9B0BE; --focus:#2C59CF;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0F1319; --sheet:#181E27; --ink:#E3E7EE; --muted:#9AA4B5; --rule:#2F3845;
+    --brass:#D8A54C; --on-brass:#1E1608; --brass-soft:#33291A;
+    --good:#5DBE8D; --ok:#E3AA3E; --bad:#E8735F;
+    --pad:#252E3B; --pad-ink:#F2E3C3; --pad-dim:#98A2B3; --focus:#8FB0FF;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0F1319; --sheet:#181E27; --ink:#E3E7EE; --muted:#9AA4B5; --rule:#2F3845;
+  --brass:#D8A54C; --on-brass:#1E1608; --brass-soft:#33291A;
+  --good:#5DBE8D; --ok:#E3AA3E; --bad:#E8735F;
+  --pad:#252E3B; --pad-ink:#F2E3C3; --pad-dim:#98A2B3; --focus:#8FB0FF;
+  color-scheme:dark;
+}
+:root{ box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px); }
+*,*::before,*::after{ box-sizing:inherit; }
+html{ scroll-padding-top:env(safe-area-inset-top,0px); }
+body{
+  margin:0; background:var(--bg); color:var(--ink);
+  font-family:"Atkinson Hyperlegible", "Segoe UI", system-ui, -apple-system, sans-serif;
+  font-size:16px; line-height:1.5;
+}
+.app{ max-width:1180px; margin:0 auto; padding:28px 20px 40px; }
+h1,h2,.serif{ font-family:"Young Serif", Georgia, "Times New Roman", serif; font-weight:400; }
+h1{ font-size:clamp(2rem, 5vw, 3.1rem); line-height:1.05; margin:0; letter-spacing:-0.01em; }
+.lede{ margin:.5rem 0 1.25rem; color:var(--muted); max-width:56ch; }
+h2{ font-size:1.15rem; margin:0 0 .75rem; }
+
+.modes{ display:inline-flex; border:1.5px solid var(--ink); border-radius:999px; padding:3px; gap:2px; }
+.modes button{ border:0; background:transparent; color:var(--ink); padding:.45rem 1rem; border-radius:999px; font:inherit; font-weight:700; cursor:pointer; }
+.modes button[aria-selected="true"]{ background:var(--ink); color:var(--sheet); }
+
+.layout{ display:grid; gap:24px; margin-top:22px; }
+@media (min-width:920px){ .layout{ grid-template-columns:minmax(0,1fr) 310px; align-items:start; } }
+
+.meta{ margin:0 0 .6rem; color:var(--muted); font-size:.95rem; }
+.meta strong{ color:var(--ink); }
+
+.sheet{
+  background:var(--sheet); color:var(--ink); border-radius:4px;
+  padding:14px 14px 10px; min-height:140px;
+  box-shadow:0 1px 0 var(--rule), 0 0 0 1px var(--rule);
+  position:relative;
+}
+.sheet svg{ display:block; width:100%; height:auto; overflow:visible; }
+.sheet svg + svg{ margin-top:6px; }
+.legend{ display:flex; flex-wrap:wrap; gap:.4rem 1.1rem; font-size:.85rem; color:var(--muted); margin:.55rem 2px 0; }
+.legend span{ display:inline-flex; align-items:center; gap:.35rem; }
+.dot{ width:10px; height:10px; border-radius:50%; display:inline-block; }
+.tick{ width:2px; height:12px; background:var(--brass); display:inline-block; }
+
+.pad{
+  margin-top:16px; background:var(--pad); color:var(--pad-ink);
+  border-radius:4px; min-height:150px; display:flex; flex-direction:column;
+  align-items:center; justify-content:center; text-align:center; gap:4px;
+  cursor:pointer; user-select:none; -webkit-user-select:none; touch-action:manipulation;
+  padding:16px; position:relative; overflow:hidden;
+}
+.pad-big{ font-family:"Young Serif", Georgia, serif; font-size:clamp(3rem, 10vw, 5.2rem); line-height:1; min-height:1em; color:var(--brass); }
+.pad-small{ color:var(--pad-dim); font-size:.98rem; }
+.pad.hit{ background:color-mix(in srgb, var(--pad) 78%, var(--brass)); }
+@media (prefers-reduced-motion:no-preference){
+  .pad{ transition:background-color 90ms ease-out; }
+  .pad .pad-big{ transition:transform 90ms ease-out; }
+  .pad.hit .pad-big{ transform:scale(1.08); }
+}
+
+.actions{ display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+button.btn{
+  font:inherit; font-weight:700; border-radius:3px; padding:.6rem 1.05rem; cursor:pointer;
+  background:transparent; color:var(--ink); border:1.5px solid var(--ink);
+}
+button.btn.primary{ background:var(--brass); border-color:var(--brass); color:var(--on-brass); min-width:7rem; }
+button.btn:hover{ background:var(--brass-soft); }
+button.btn.primary:hover{ filter:brightness(1.07); background:var(--brass); }
+button.btn:disabled{ opacity:.45; cursor:default; }
+:focus-visible{ outline:3px solid var(--focus); outline-offset:2px; }
+
+.result{ margin-top:18px; display:grid; grid-template-columns:auto 1fr; gap:6px 20px; align-items:start; }
+.score{ font-family:"Young Serif", Georgia, serif; font-size:3.4rem; line-height:1; }
+.score small{ font-size:1.4rem; color:var(--muted); }
+.result p{ margin:.15rem 0 .35rem; max-width:62ch; }
+.nudges{ display:flex; flex-wrap:wrap; gap:8px; margin-top:6px; }
+
+aside .panel{ background:var(--sheet); border-radius:4px; padding:18px; box-shadow:0 0 0 1px var(--rule); }
+aside .panel + .panel{ margin-top:16px; }
+.field{ margin-bottom:14px; }
+.field > label, .field > .lbl{ display:block; font-weight:700; font-size:.92rem; margin-bottom:5px; }
+.seg{ display:flex; flex-wrap:wrap; gap:4px; }
+.seg button{
+  font:inherit; font-size:.92rem; border:1.5px solid var(--rule); background:transparent; color:var(--ink);
+  border-radius:3px; padding:.3rem .6rem; cursor:pointer; min-width:2.6rem;
+}
+.seg button[aria-pressed="true"]{ border-color:var(--ink); background:var(--ink); color:var(--sheet); }
+select{
+  width:100%; font:inherit; font-size:.95rem; padding:.4rem .5rem; border-radius:3px;
+  border:1.5px solid var(--rule); background:var(--sheet); color:var(--ink);
+}
+.tempo{ display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:8px; }
+.tempo button{ font:inherit; font-weight:700; width:2.2rem; height:2.2rem; border-radius:3px; border:1.5px solid var(--rule); background:transparent; color:var(--ink); cursor:pointer; }
+.tempo-read{ font-family:"Young Serif", Georgia, serif; font-size:1.5rem; }
+.tempo-read small{ font-family:"Atkinson Hyperlegible", sans-serif; font-size:.85rem; color:var(--muted); }
+input[type=range]{ width:100%; accent-color:var(--brass); }
+.check{ display:flex; align-items:center; gap:.5rem; font-size:.95rem; margin:.3rem 0; cursor:pointer; }
+.check input{ width:1.05rem; height:1.05rem; accent-color:var(--brass); }
+.hint{ font-size:.85rem; color:var(--muted); margin:.3rem 0 0; }
+.calib-row{ display:flex; gap:8px; align-items:center; }
+.calib-row input{ flex:1; }
+
+.prog-row{ display:grid; grid-template-columns:1.6rem 1fr auto; gap:2px 8px; align-items:center; font-size:.9rem; padding:6px 0; border-top:1px solid var(--rule); }
+.prog-row:first-of-type{ border-top:0; }
+.prog-row.current .lv{ color:var(--brass); }
+.prog-row .lv{ font-family:"Young Serif", Georgia, serif; font-size:1.05rem; }
+.prog-row .nm{ color:var(--ink); }
+.prog-row .val{ color:var(--muted); font-variant-numeric:tabular-nums; text-align:right; }
+.prog-row .meter{ grid-column:2 / 4; height:4px; background:var(--rule); border-radius:2px; overflow:hidden; }
+.prog-row .meter i{ display:block; height:100%; background:var(--brass); }
+
+.pick-bar{ display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-bottom:12px; }
+.pick-score{ color:var(--muted); }
+.choices{ display:grid; gap:10px; }
+.choice{
+  display:grid; grid-template-columns:2rem 1fr; align-items:center; gap:8px; text-align:left;
+  background:var(--sheet); color:var(--ink); border:2px solid var(--rule); border-radius:4px;
+  padding:8px 10px 6px; cursor:pointer; font:inherit;
+}
+.choice:hover{ border-color:var(--ink); }
+.choice .letter{ font-family:"Young Serif", Georgia, serif; font-size:1.3rem; color:var(--muted); }
+.choice.correct{ border-color:var(--good); box-shadow:inset 0 0 0 2px var(--good); }
+.choice.wrong{ border-color:var(--bad); box-shadow:inset 0 0 0 2px var(--bad); }
+.choice[disabled]{ cursor:default; }
+.choice .mini svg{ display:block; width:100%; height:auto; overflow:visible; }
+.pick-foot{ display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-top:12px; min-height:2.6rem; }
+.pick-foot p{ margin:0; }
+
+footer{ margin-top:28px; color:var(--muted); font-size:.88rem; }
+kbd{ font-family:inherit; font-size:.82rem; border:1px solid var(--rule); border-bottom-width:2px; border-radius:3px; padding:0 .35rem; background:var(--sheet); color:var(--ink); }
+[hidden]{ display:none !important; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>Rhythm Dojo</h1>
+    <p class="lede">Read a rhythm you’ve never seen, count it, tap it. Then see exactly which notes you rushed, dragged or missed.</p>
+    <div class="modes" role="tablist" aria-label="Practice mode">
+      <button role="tab" aria-selected="true" data-mode="tap">Tap the rhythm</button>
+      <button role="tab" aria-selected="false" data-mode="pick">Hear and pick</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <main>
+      <section id="tapMode">
+        <p class="meta" id="meta"></p>
+        <div class="sheet" id="sheet" aria-label="Rhythm to read"></div>
+        <div class="legend" id="legend" hidden>
+          <span><i class="dot" style="background:var(--good)"></i>On time</span>
+          <span><i class="dot" style="background:var(--ok)"></i>A bit off</span>
+          <span><i class="dot" style="background:var(--bad)"></i>Missed</span>
+          <span><i class="tick"></i>Your tap</span>
+          <span>Numbers: ms early (−) or late (+)</span>
+        </div>
+        <div class="pad" id="pad" role="button" tabindex="0" aria-label="Tap pad">
+          <span class="pad-big" id="padBig" aria-live="off"></span>
+          <span class="pad-small" id="padSmall">Tap here or press Space to start</span>
+        </div>
+        <div class="actions">
+          <button class="btn primary" id="startBtn">Start</button>
+          <button class="btn" id="newBtn">New rhythm</button>
+          <button class="btn" id="hearBtn">Hear it</button>
+        </div>
+        <section class="result" id="result" hidden aria-live="polite">
+          <div class="score"><span id="scoreNum">0</span><small>%</small></div>
+          <div>
+            <p id="scoreLine"></p>
+            <p id="tipLine"></p>
+            <div class="nudges" id="nudges"></div>
+          </div>
+        </section>
+      </section>
+
+      <section id="pickMode" hidden>
+        <p class="meta">Listen to the rhythm, then pick the one you heard. This trains the link between sound and notation.</p>
+        <div class="pick-bar">
+          <button class="btn primary" id="pickPlay">Play</button>
+          <span class="pick-score" id="pickScore"></span>
+        </div>
+        <div class="choices" id="choices"></div>
+        <div class="pick-foot">
+          <p id="pickMsg" aria-live="polite"></p>
+          <button class="btn" id="pickNext" hidden>Next rhythm</button>
+        </div>
+      </section>
+    </main>
+
+    <aside>
+      <div class="panel">
+        <h2>Settings</h2>
+        <div class="field">
+          <span class="lbl">Time signature</span>
+          <div class="seg" id="meterSeg"></div>
+        </div>
+        <div class="field">
+          <label for="levelSel">Level</label>
+          <select id="levelSel"></select>
+        </div>
+        <div class="field">
+          <span class="lbl">Bars</span>
+          <div class="seg" id="barsSeg"></div>
+        </div>
+        <div class="field">
+          <span class="lbl" id="tempoLbl">Tempo</span>
+          <div class="tempo">
+            <button id="tempoDown" aria-label="Slower">−</button>
+            <input type="range" id="tempo" min="30" max="220" step="1" aria-labelledby="tempoLbl">
+            <button id="tempoUp" aria-label="Faster">+</button>
+          </div>
+          <div class="tempo-read" id="tempoRead"></div>
+        </div>
+        <div class="field">
+          <label for="clickSel">Metronome while you tap</label>
+          <select id="clickSel">
+            <option value="sub">Beats and subdivisions</option>
+            <option value="beats">Beats only</option>
+            <option value="off">Count-in only</option>
+          </select>
+        </div>
+        <div class="field">
+          <span class="lbl">Count-in</span>
+          <div class="seg" id="countSeg"></div>
+        </div>
+        <div class="field">
+          <label class="check"><input type="checkbox" id="showCounts"> Show counting under notes</label>
+          <label class="check"><input type="checkbox" id="followLine"> Show moving line</label>
+          <label class="check"><input type="checkbox" id="tapSound"> Sound on tap</label>
+        </div>
+        <div class="field">
+          <label for="latency">Tap delay compensation: <span id="latRead"></span> ms</label>
+          <div class="calib-row">
+            <input type="range" id="latency" min="0" max="250" step="1">
+            <button class="btn" id="calibBtn">Calibrate</button>
+          </div>
+          <p class="hint" id="calibMsg">Use Calibrate once per device, especially with Bluetooth headphones.</p>
+        </div>
+      </div>
+      <div class="panel">
+        <h2 id="progTitle">Your progress</h2>
+        <div id="progress"></div>
+      </div>
+    </aside>
+  </div>
+
+  <footer>Keys: <kbd>Space</kbd> start or tap, <kbd>N</kbd> new rhythm, <kbd>Esc</kbd> stop.</footer>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+/* ---------- Rhythm vocabulary ---------- */
+const DUR = {'1':48,'2.':36,'2':24,'4.':18,'4':12,'8.':9,'8':6,'16':3,'8t':4};
+function parsePattern(str){
+  return str.split(' ').map(raw => {
+    let tok = raw, tie = false, rest = false;
+    if (tok.endsWith('~')) { tie = true; tok = tok.slice(0,-1); }
+    if (tok.endsWith('r')) { rest = true; tok = tok.slice(0,-1); }
+    const tup = tok.endsWith('t');
+    const dot = tok.includes('.');
+    const base = tok.replace('.','').replace('t','');
+    return { d: DUR[tok], base, dot, rest, tie, tup };
+  });
+}
+const RAW = {
+  simple: [
+    ['4',1,1],['4r',1,1],['2',2,1],['2r',2,1],['2.',3,1],['1',4,1],
+    ['8 8',1,2],
+    ['8r 8',1,3],['8 8r',1,3],['4. 8',2,3],
+    ['8 4 8',2,4],['8 8~ 8 8',2,4],['4~ 8 8',2,4],['8r 4 8',2,4],
+    ['16 16 16 16',1,5],['8 16 16',1,5],['16 16 8',1,5],['8. 16',1,5],
+    ['8t 8t 8t',1,6],['16 8 16',1,6],['16 8.',1,6],['16r 16 16 16',1,6],['8r 16 16',1,6]
+  ],
+  compound: [
+    ['4 8',1,1],['4.',1,1],['4.r',1,1],['8 8 8',1,1],['2.',2,1],
+    ['8 4',1,2],['8r 8 8',1,2],['4 8r',1,2],
+    ['8. 16 8',1,3],['16 16 8 8',1,3],['8 16 16 8',1,3],
+    ['16 16 16 16 16 16',1,4],['8 8 16 16',1,4],
+    ['4.~ 8 8 8',2,5],['8 8 8~ 8 8 8',2,5],
+    ['16 8 16 8',1,6],['8r 16 16 16 16',1,6]
+  ]
+};
+const PATS = {}, PATMAP = {};
+for (const fam of Object.keys(RAW)){
+  PATS[fam] = RAW[fam].map(([src,span,lvl]) => {
+    const items = parsePattern(src);
+    return { src, span, lvl, items, restOnly: items.every(i => i.rest) };
+  });
+  PATMAP[fam] = Object.fromEntries(PATS[fam].map(p => [p.src, p]));
+}
+const METERS = {
+  '4/4': { bar:48, beat:12, sub:6,  top:'4', bottom:'4' },
+  '3/4': { bar:36, beat:12, sub:6,  top:'3', bottom:'4' },
+  '2/4': { bar:24, beat:12, sub:6,  top:'2', bottom:'4' },
+  '2/2': { bar:48, beat:24, sub:12, cut:true },
+  '6/8': { bar:36, beat:18, sub:6,  top:'6', bottom:'8', compound:true }
+};
+const LEVEL_NAMES = {
+  simple: ['Whole, half and quarter notes','Eighth notes','Eighth rests and dotted quarters','Syncopation and ties','Sixteenth notes','Triplets and tricky sixteenths'],
+  compound: ['Dotted quarters and quarter-eighth','Eighth rests','Dotted eighths and sixteenths','Running sixteenths','Ties across the beat','Syncopated sixteenths']
+};
+const fam = meter => METERS[meter].compound ? 'compound' : 'simple';
+const unitOf = meter => METERS[meter].compound ? 18 : 12;
+
+/* ---------- Storage ---------- */
+const KEY = 'rhythm-dojo:v1';
+let saved = {};
+try { saved = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { saved = {}; }
+const settings = Object.assign({
+  meter:'4/4', level:1, bars:2, tempo:72, click:'sub', countIn:1,
+  showCounts:true, follow:true, tapSound:true, latency:30
+}, saved.settings || {});
+const stats = saved.stats || {};
+const pickStats = Object.assign({ right:0, total:0, streak:0, best:0 }, saved.pick || {});
+function persist(){
+  try { localStorage.setItem(KEY, JSON.stringify({ settings, stats, pick: pickStats })); } catch (e) {}
+}
+
+/* ---------- Generation ---------- */
+const rand = n => Math.floor(Math.random() * n);
+function weighted(items, weights){
+  const total = weights.reduce((a,b) => a + b, 0);
+  let r = Math.random() * total;
+  for (let i = 0; i < items.length; i++){ r -= weights[i]; if (r <= 0) return items[i]; }
+  return items[items.length - 1];
+}
+function aligned(p, pos, units){
+  if (pos + p.span > units) return false;
+  if (p.span === 1) return true;
+  if (p.span === 2) return units === 3 ? true : pos % 2 === 0;
+  return pos === 0;
+}
+function maxLevel(meter){ return Math.max(...PATS[fam(meter)].map(p => p.lvl)); }
+
+function build(meter, placements){
+  const m = METERS[meter], unit = unitOf(meter), F = PATMAP[fam(meter)];
+  const events = [], barEvents = [];
+  placements.forEach((bar, b) => {
+    const evs = [];
+    bar.forEach((pl, pi) => {
+      let pos = pl.pos * unit;
+      F[pl.src].items.forEach(it => {
+        const e = Object.assign({}, it, { pos, tick: b * m.bar + pos, bar: b, group: Math.floor(pos / unit), pid: pi });
+        evs.push(e); events.push(e); pos += it.d;
+      });
+    });
+    barEvents.push(evs);
+  });
+  events.forEach((e, i) => {
+    const prev = events[i - 1];
+    e.tiedFrom = !!(prev && prev.tie && !e.rest);
+    e.onset = !e.rest && !e.tiedFrom;
+    e.idx = i;
+  });
+  return { meter, placements, events, barEvents, totalTicks: placements.length * m.bar };
+}
+const signature = ex => ex.events.filter(e => e.onset).map(e => e.tick).join(',');
+
+function generate(meter, level, nBars, avoid){
+  const units = METERS[meter].bar / unitOf(meter);
+  const pats = PATS[fam(meter)];
+  const eff = Math.min(level, maxLevel(meter));
+  let last = null;
+  for (let attempt = 0; attempt < 80; attempt++){
+    const placements = []; let hasCur = false;
+    for (let b = 0; b < nBars; b++){
+      const bar = []; let pos = 0;
+      while (pos < units){
+        const pool = pats.filter(p => p.lvl <= eff && aligned(p, pos, units));
+        const w = pool.map(p =>
+          (p.lvl === eff ? 3 : p.lvl >= eff - 1 ? 1.4 : 0.7) *
+          (p.restOnly ? 0.4 : 1) *
+          (eff > 1 && p.lvl === 1 && p.span > 1 ? 0.5 : 1));
+        const p = weighted(pool, w);
+        bar.push({ src: p.src, pos, span: p.span });
+        if (p.lvl === eff) hasCur = true;
+        pos += p.span;
+      }
+      placements.push(bar);
+    }
+    const ex = build(meter, placements);
+    last = ex;
+    if (!hasCur) continue;
+    if (ex.barEvents.some(evs => !evs.some(e => e.onset))) continue;
+    if (avoid && signature(ex) === signature(avoid) && attempt < 70) continue;
+    return ex;
+  }
+  return last;
+}
+
+function mutate(ex, level, taken){
+  const meter = ex.meter, units = METERS[meter].bar / unitOf(meter);
+  const eff = Math.min(level, maxLevel(meter));
+  const pats = PATS[fam(meter)];
+  for (let tries = 0; tries < 60; tries++){
+    const copy = ex.placements.map(bar => bar.map(p => Object.assign({}, p)));
+    const b = rand(copy.length), i = rand(copy[b].length), p = copy[b][i];
+    const opts = pats.filter(q => q.span === p.span && q.lvl <= eff && q.src !== p.src && aligned(q, p.pos, units));
+    if (!opts.length) continue;
+    copy[b][i].src = opts[rand(opts.length)].src;
+    const e2 = build(meter, copy);
+    const sig = signature(e2);
+    if (!taken.has(sig) && e2.events.some(e => e.onset)){ taken.add(sig); return e2; }
+  }
+  // Fallback: a completely new rhythm
+  for (let k = 0; k < 40; k++){
+    const e2 = generate(meter, level, ex.placements.length);
+    const sig = signature(e2);
+    if (!taken.has(sig)){ taken.add(sig); return e2; }
+  }
+  return null;
+}
+
+/* ---------- Counting labels ---------- */
+function countLabel(meter, pos){
+  const m = METERS[meter];
+  if (m.compound){ const r = pos % 6; return r === 0 ? String(pos / 6 + 1) : r === 3 ? '&' : ''; }
+  if (m.cut){ const b = Math.floor(pos / 24), r = pos % 24; return r === 0 ? String(b + 1) : r === 6 ? 'e' : r === 12 ? '&' : r === 18 ? 'a' : ''; }
+  const b = Math.floor(pos / 12), r = pos % 12;
+  return r === 0 ? String(b + 1) : r === 3 ? 'e' : r === 6 ? '&' : r === 9 ? 'a' : r === 4 ? 'trip' : r === 8 ? 'let' : '';
+}
+
+/* ---------- Notation rendering ---------- */
+const f = n => Math.round(n * 10) / 10;
+const beamable = e => !e.rest && (e.base === '8' || e.base === '16');
+
+function headSVG(e, cy){
+  const x = f(e.x);
+  if (e.base === '1') return `<ellipse cx="${x}" cy="${cy}" rx="7.4" ry="4.7" fill="none" stroke="currentColor" stroke-width="2.4"/>`;
+  const hollow = e.base === '2';
+  let s = `<ellipse cx="${x}" cy="${cy}" rx="6.3" ry="4.4" transform="rotate(-20 ${x} ${cy})" ${hollow ? 'fill="none" stroke="currentColor" stroke-width="1.8"' : 'fill="currentColor"'}/>`;
+  if (e.dot) s += `<circle cx="${f(x + 11)}" cy="${cy - 4}" r="2" fill="currentColor"/>`;
+  return s;
+}
+function restSVG(e, cy){
+  const x = f(e.x);
+  let s = '';
+  switch (e.base){
+    case '1': s = `<rect x="${x - 6}" y="${cy}" width="12" height="5" fill="currentColor"/>`; break;
+    case '2': s = `<rect x="${x - 6}" y="${cy - 5}" width="12" height="5" fill="currentColor"/>`; break;
+    case '4': s = `<path d="M${x - 3} ${cy - 13} L${x + 3} ${cy - 6} L${x - 3} ${cy + 1} L${x + 3} ${cy + 7} Q${x - 5} ${cy + 4} ${x - 1} ${cy + 13}" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`; break;
+    case '8': s = `<circle cx="${x - 3}" cy="${cy - 6}" r="2.5" fill="currentColor"/><path d="M${x - 3} ${cy - 4.5} Q${x + 1} ${cy - 3} ${x + 4} ${cy - 7.5} L${x - 1} ${cy + 9}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>`; break;
+    case '16': s = `<circle cx="${x - 1.5}" cy="${cy - 8}" r="2.4" fill="currentColor"/><circle cx="${x - 4}" cy="${cy - 0.5}" r="2.4" fill="currentColor"/><path d="M${x - 1.5} ${cy - 6.5} Q${x + 2} ${cy - 5} ${x + 5} ${cy - 9.5} L${x - 2} ${cy + 14} M${x - 4} ${cy + 1} Q${x - 0.5} ${cy + 2.5} ${x + 2.6} ${cy - 1.6}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>`; break;
+  }
+  if (e.dot) s += `<circle cx="${f(x + 9)}" cy="${cy - 4}" r="2" fill="currentColor"/>`;
+  return s;
+}
+function flagSVG(sx, top, n){
+  let s = '';
+  for (let k = 0; k < n; k++){
+    const t = top + k * 7;
+    s += `<path d="M${sx} ${t} c0.6 6 9 8.6 8.4 19 c-0.4 -7 -5 -9.5 -8.4 -11.4 Z" fill="currentColor"/>`;
+  }
+  return s;
+}
+
+function renderSheet(el, ex, o = {}){
+  const meter = ex.meter, m = METERS[meter];
+  const W = Math.max(250, Math.floor(el.clientWidth || 600));
+  const sc = o.compact ? 0.88 : 1;
+  const sp = d => (14 + 16 * Math.log2(1 + d / 3)) * sc;
+  const nat = ex.barEvents.map(evs => 16 * sc + evs.reduce((a, e) => a + sp(e.d), 0) + 6);
+  const tsW = o.compact ? 32 : 40, lp = 4, rp = 4;
+
+  // pack bars into rows
+  const rows = []; let cur = [], used = 0;
+  nat.forEach((w, i) => {
+    const avail = W - lp - rp - (rows.length === 0 ? tsW : 0);
+    if (cur.length && used + w > avail){ rows.push(cur); cur = []; used = 0; }
+    cur.push(i); used += w;
+  });
+  if (cur.length) rows.push(cur);
+
+  const cy = o.compact ? 46 : 60;
+  let h = cy + 24;
+  const countsY = h + 12; if (o.counts) h += 24;
+  const fbY = h + 12; if (o.feedback) h += 46;
+
+  // layout pass
+  const layout = { bars: [], rows: [], h, cy };
+  rows.forEach((row, ri) => {
+    const tsx = ri === 0 ? tsW : 0;
+    const avail = W - lp - rp - tsx;
+    const natSum = row.reduce((a, b) => a + nat[b], 0);
+    let s = avail / natSum;
+    if (ri === rows.length - 1 && rows.length > 1 && s > 1.5) s = 1.5;
+    let x = lp + tsx;
+    row.forEach(bi => {
+      const evs = ex.barEvents[bi], bx = x, bw = nat[bi] * s;
+      let acc = 12 * sc * s;
+      const pts = [];
+      evs.forEach(e => { e.x = bx + acc + 5; pts.push([e.pos, e.x]); acc += sp(e.d) * s; });
+      pts.push([m.bar, bx + bw - 6]);
+      layout.bars[bi] = { row: ri, x0: bx, x1: bx + bw, pts };
+      x += bw;
+    });
+    layout.rows.push({ x0: lp, x1: x, bars: row });
+  });
+
+  // feedback positions
+  const tapByRow = rows.map(() => []);
+  if (o.feedback && o.feedback.tapTicks){
+    o.feedback.tapTicks.forEach(tk => {
+      const t = Math.max(0, Math.min(ex.totalTicks - 0.01, tk));
+      const p = tickToX(layout, ex, t);
+      if (p) tapByRow[p.row].push(p.x);
+    });
+  }
+
+  // draw pass
+  let html = '';
+  rows.forEach((row, ri) => {
+    const R = layout.rows[ri];
+    let g = '';
+    g += `<line x1="${R.x0}" y1="${cy}" x2="${f(R.x1)}" y2="${cy}" stroke="currentColor" stroke-width="1.2" opacity=".8"/>`;
+    if (ri === 0){
+      const tx = lp + tsW / 2 - 4;
+      if (m.cut){
+        g += `<text x="${tx}" y="${cy + 11}" font-family="Young Serif, Georgia, serif" font-size="32" text-anchor="middle" fill="currentColor">C</text>`;
+        g += `<line x1="${tx + 1}" y1="${cy - 19}" x2="${tx + 1}" y2="${cy + 19}" stroke="currentColor" stroke-width="1.8"/>`;
+      } else {
+        g += `<text x="${tx}" y="${cy - 2}" font-family="Young Serif, Georgia, serif" font-size="${o.compact ? 19 : 22}" text-anchor="middle" fill="currentColor">${m.top}</text>`;
+        g += `<text x="${tx}" y="${cy + (o.compact ? 17 : 20)}" font-family="Young Serif, Georgia, serif" font-size="${o.compact ? 19 : 22}" text-anchor="middle" fill="currentColor">${m.bottom}</text>`;
+      }
+    }
+    row.forEach(bi => {
+      const evs = ex.barEvents[bi], B = layout.bars[bi];
+      const top = cy - 32;
+      // heads, rests, stems
+      evs.forEach(e => {
+        if (e.rest){ g += restSVG(e, cy); return; }
+        g += headSVG(e, cy);
+        if (e.base !== '1') g += `<line x1="${f(e.x + 5.7)}" y1="${cy - 1}" x2="${f(e.x + 5.7)}" y2="${top}" stroke="currentColor" stroke-width="1.4"/>`;
+      });
+      // beams and flags
+      let i = 0;
+      while (i < evs.length){
+        const e = evs[i];
+        if (!beamable(e)){ i++; continue; }
+        let j = i;
+        while (j + 1 < evs.length && beamable(evs[j + 1]) && evs[j + 1].group === e.group) j++;
+        const run = evs.slice(i, j + 1);
+        if (run.length === 1){
+          g += flagSVG(f(e.x + 5.7), top, e.base === '16' ? 2 : 1);
+        } else {
+          const xa = run[0].x + 5.7, xb = run[run.length - 1].x + 5.7;
+          g += `<rect x="${f(xa - 0.7)}" y="${top}" width="${f(xb - xa + 1.4)}" height="4.6" fill="currentColor"/>`;
+          // secondary beams
+          let k = 0;
+          while (k < run.length){
+            if (run[k].base !== '16'){ k++; continue; }
+            let l = k;
+            while (l + 1 < run.length && run[l + 1].base === '16') l++;
+            if (l > k){
+              const s1 = run[k].x + 5.7, s2 = run[l].x + 5.7;
+              g += `<rect x="${f(s1 - 0.7)}" y="${top + 7}" width="${f(s2 - s1 + 1.4)}" height="4.6" fill="currentColor"/>`;
+            } else {
+              const n = run[k], sx = n.x + 5.7;
+              const left = k === run.length - 1 || (k > 0 && run[k - 1].dot);
+              const len = Math.min(9, Math.abs((left ? run[k - 1] : run[k + 1]).x - n.x) * 0.45);
+              g += `<rect x="${f(left ? sx - len : sx - 0.7)}" y="${top + 7}" width="${f(len + 0.7)}" height="4.6" fill="currentColor"/>`;
+            }
+            k = l + 1;
+          }
+          if (run.every(r => r.tup)){
+            const mid = (xa + xb) / 2;
+            g += `<text x="${f(mid)}" y="${top - 6}" font-family="Young Serif, Georgia, serif" font-style="italic" font-size="13" text-anchor="middle" fill="currentColor">3</text>`;
+          }
+        }
+        i = j + 1;
+      }
+      // ties
+      evs.forEach((e, idx) => {
+        const n = evs[idx + 1];
+        if (e.tie && n){
+          const a = e.x + 4, b = n.x - 4, mid = (a + b) / 2;
+          g += `<path d="M${f(a)} ${cy + 6} Q${f(mid)} ${cy + 15} ${f(b)} ${cy + 6} Q${f(mid)} ${cy + 11.5} ${f(a)} ${cy + 6} Z" fill="currentColor"/>`;
+        }
+      });
+      // counting
+      if (o.counts){
+        evs.forEach(e => {
+          const lb = countLabel(meter, e.pos);
+          if (!lb) return;
+          const quiet = e.rest || e.tiedFrom;
+          g += `<text x="${f(e.x)}" y="${countsY}" font-size="12.5" text-anchor="middle" fill="${quiet ? 'var(--muted)' : 'currentColor'}" font-family="Atkinson Hyperlegible, sans-serif">${quiet ? '(' + lb + ')' : lb}</text>`;
+        });
+      }
+      // barline
+      const isLast = bi === ex.barEvents.length - 1;
+      if (isLast){
+        g += `<line x1="${f(B.x1 - 6)}" y1="${cy - 15}" x2="${f(B.x1 - 6)}" y2="${cy + 15}" stroke="currentColor" stroke-width="1.2"/>`;
+        g += `<rect x="${f(B.x1 - 3.5)}" y="${cy - 15}" width="3.5" height="30" fill="currentColor"/>`;
+      } else {
+        g += `<line x1="${f(B.x1)}" y1="${cy - 15}" x2="${f(B.x1)}" y2="${cy + 15}" stroke="currentColor" stroke-width="1.3"/>`;
+      }
+      // feedback per note
+      if (o.feedback){
+        evs.forEach(e => {
+          if (!e.onset) return;
+          const r = o.feedback.notes[e.idx];
+          if (!r) return;
+          const col = r.grade === 'miss' ? 'var(--bad)' : r.grade === 'ok' ? 'var(--ok)' : 'var(--good)';
+          g += `<circle cx="${f(e.x)}" cy="${fbY}" r="5" fill="${col}"/>`;
+          const txt = r.grade === 'miss' ? '×' : (r.dt > 0 ? '+' : r.dt < 0 ? '−' : '') + Math.abs(Math.round(r.dt * 1000));
+          g += `<text x="${f(e.x)}" y="${fbY + 21}" font-size="10.5" text-anchor="middle" fill="${col}" font-family="Atkinson Hyperlegible, sans-serif">${txt}</text>`;
+        });
+      }
+    });
+    if (o.feedback){
+      g = `<line x1="${R.x0}" y1="${fbY}" x2="${f(R.x1)}" y2="${fbY}" stroke="var(--rule)" stroke-width="1.5"/>` + g;
+      tapByRow[ri].forEach(x => { g += `<line x1="${f(x)}" y1="${fbY - 9}" x2="${f(x)}" y2="${fbY + 9}" stroke="var(--brass)" stroke-width="2.2" stroke-linecap="round"/>`; });
+    }
+    g += `<line class="ph" x1="0" y1="6" x2="0" y2="${h - 4}" stroke="var(--brass)" stroke-width="2.5" visibility="hidden"/>`;
+    html += `<svg viewBox="0 0 ${W} ${h}" width="${W}" height="${h}" role="img" aria-label="Rhythm notation, row ${ri + 1}">${g}</svg>`;
+  });
+  el.innerHTML = html;
+  layout.svgs = Array.from(el.querySelectorAll('svg'));
+  layout.phs = layout.svgs.map(s => s.querySelector('.ph'));
+  return layout;
+}
+
+function tickToX(layout, ex, tick){
+  const m = METERS[ex.meter];
+  const b = Math.floor(tick / m.bar);
+  const B = layout.bars[b];
+  if (!B) return null;
+  const p = tick - b * m.bar, pts = B.pts;
+  for (let i = 0; i < pts.length - 1; i++){
+    const [t0, x0] = pts[i], [t1, x1] = pts[i + 1];
+    if (p >= t0 && p <= t1) return { row: B.row, x: x0 + (x1 - x0) * ((p - t0) / (t1 - t0 || 1)) };
+  }
+  return { row: B.row, x: pts[pts.length - 1][1] };
+}
+
+/* ---------- Audio ---------- */
+let ctx = null, master = null;
+function audio(){
+  if (!ctx){
+    const AC = window.AudioContext || window.webkitAudioContext;
+    ctx = new AC({ latencyHint: 'interactive' });
+    master = ctx.createGain(); master.gain.value = 0.85; master.connect(ctx.destination);
+  }
+  if (ctx.state === 'suspended') ctx.resume();
+  return ctx;
+}
+function blip(dest, t, freq, dur, vol, type){
+  const o = ctx.createOscillator(), g = ctx.createGain();
+  o.type = type || 'sine';
+  o.frequency.setValueAtTime(freq, t);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.002);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(dest);
+  o.start(t); o.stop(t + dur + 0.02);
+}
+function clickAt(dest, t, kind){
+  if (kind === 'accent') blip(dest, t, 1760, 0.05, 0.5);
+  else if (kind === 'beat') blip(dest, t, 1320, 0.045, 0.34);
+  else blip(dest, t, 990, 0.03, 0.13);
+}
+function noteAt(dest, t){
+  blip(dest, t, 523.25, 0.13, 0.5, 'triangle');
+  blip(dest, t, 1046.5, 0.05, 0.16);
+}
+
+/* ---------- Run engine ---------- */
+let run = null;
+const $ = id => document.getElementById(id);
+const pad = $('pad'), padBig = $('padBig'), padSmall = $('padSmall');
+
+function scheduleClicks(dest, t0, spt, fromTick, toTick, m, mode, accentEvery){
+  for (let k = fromTick; k < toTick; k += m.sub){
+    const rel = k - fromTick;
+    const isBeat = rel % m.beat === 0;
+    if (!isBeat && mode !== 'sub') continue;
+    clickAt(dest, t0 + rel * spt, rel % accentEvery === 0 ? 'accent' : isBeat ? 'beat' : 'sub');
+  }
+}
+
+function startRun(kind){
+  stopRun(true);
+  audio();
+  const gain = ctx.createGain(); gain.connect(master);
+  const t0 = ctx.currentTime + 0.15;
+
+  if (kind === 'calib'){
+    const bpm = 90, spb = 60 / bpm, n = 16;
+    const clicks = [];
+    for (let i = 0; i < n; i++){ const t = t0 + i * spb; clicks.push(t); clickAt(gain, t, i % 4 === 0 ? 'accent' : 'beat'); }
+    run = { kind, gain, t0, spb, clicks, rawTaps: [], tEnd: t0 + n * spb };
+    padBig.textContent = '';
+    padSmall.textContent = 'Tap along with every click';
+    run.endTimer = setTimeout(finishRun, (run.tEnd - ctx.currentTime + 0.3) * 1000);
+    run.raf = requestAnimationFrame(frame);
+    updateButtons();
+    return;
+  }
+
+  const ex = kind === 'pick' ? pick.ex : state.ex;
+  const m = METERS[ex.meter];
+  const spb = 60 / settings.tempo, spt = spb / m.beat;
+  const countBars = kind === 'tap' ? settings.countIn : 1;
+  const countTicks = countBars * m.bar;
+  const tStart = t0 + countTicks * spt;
+  const tEnd = tStart + ex.totalTicks * spt;
+
+  scheduleClicks(gain, t0, spt, 0, countTicks, m, settings.click === 'off' ? 'beats' : settings.click, m.bar);
+  const clickMode = kind === 'tap' ? settings.click : (settings.click === 'sub' ? 'sub' : 'beats');
+  if (clickMode !== 'off') scheduleClicks(gain, tStart, spt, 0, ex.totalTicks, m, clickMode, m.bar);
+  if (kind !== 'tap') ex.events.forEach(e => { if (e.onset) noteAt(gain, tStart + e.tick * spt); });
+
+  run = { kind, gain, t0, tStart, tEnd, spt, spb, m, ex, rawTaps: [], beats: m.bar / m.beat, lastBeat: -1, prevRow: -1 };
+  if (kind === 'tap'){
+    state.feedback = null;
+    $('result').hidden = true;
+    renderMain();
+  }
+  padSmall.textContent = kind === 'tap' ? 'Count in…' : 'Listen';
+  run.endTimer = setTimeout(finishRun, (tEnd - ctx.currentTime + 0.4) * 1000);
+  run.raf = requestAnimationFrame(frame);
+  updateButtons();
+}
+
+function stopRun(silent){
+  if (!run) return;
+  clearTimeout(run.endTimer);
+  cancelAnimationFrame(run.raf);
+  try { run.gain.disconnect(); } catch (e) {}
+  const was = run;
+  run = null;
+  hidePlayhead();
+  if (!silent){
+    padBig.textContent = '';
+    padSmall.textContent = was.kind === 'calib' ? 'Calibration stopped' : 'Stopped. Press Space to start again';
+  }
+  updateButtons();
+}
+
+function hidePlayhead(){
+  if (state.layout && state.layout.phs) state.layout.phs.forEach(p => p.setAttribute('visibility', 'hidden'));
+}
+
+function frame(){
+  if (!run) return;
+  const t = ctx.currentTime;
+  if (run.kind === 'calib'){
+    const i = Math.floor((t - run.t0) / run.spb);
+    padBig.textContent = i >= 0 && i < run.clicks.length ? String((i % 4) + 1) : '';
+  } else if (t < run.tStart){
+    const b = Math.floor((t - run.t0) / run.spb);
+    padBig.textContent = b >= 0 ? String((b % run.beats) + 1) : '';
+  } else {
+    if (run.kind === 'tap' && padSmall.textContent !== 'Tap each note'){ padSmall.textContent = 'Tap each note'; padBig.textContent = '●'; }
+    if (run.kind === 'listen' && padBig.textContent !== '♪'){ padBig.textContent = '♪'; }
+    const tick = (t - run.tStart) / run.spt;
+    if (settings.follow && run.kind !== 'pick' && state.layout && tick < run.ex.totalTicks){
+      const p = tickToX(state.layout, run.ex, tick);
+      if (p){
+        if (run.prevRow !== p.row && run.prevRow >= 0) state.layout.phs[run.prevRow].setAttribute('visibility', 'hidden');
+        const ph = state.layout.phs[p.row];
+        ph.setAttribute('x1', f(p.x)); ph.setAttribute('x2', f(p.x)); ph.setAttribute('visibility', 'visible');
+        run.prevRow = p.row;
+      }
+    } else hidePlayhead();
+  }
+  run.raf = requestAnimationFrame(frame);
+}
+
+function tap(ev){
+  if (!run || (run.kind !== 'tap' && run.kind !== 'calib')) return;
+  let t = ctx.currentTime;
+  if (ev && typeof ev.timeStamp === 'number'){
+    const lag = (performance.now() - ev.timeStamp) / 1000;
+    if (lag > 0 && lag < 0.1) t -= lag;
+  }
+  run.rawTaps.push(t);
+  if (settings.tapSound) blip(master, ctx.currentTime, 330, 0.07, 0.22, 'sine');
+  pad.classList.add('hit');
+  setTimeout(() => pad.classList.remove('hit'), 90);
+}
+
+function finishRun(){
+  if (!run) return;
+  const r = run;
+  stopRun(true);
+  if (r.kind === 'calib') return finishCalib(r);
+  if (r.kind === 'tap') return finishTap(r);
+  padBig.textContent = '';
+  padSmall.textContent = r.kind === 'listen' ? 'Now you try it: press Space' : '';
+}
+
+/* ---------- Scoring ---------- */
+function scoreRun(r){
+  const ex = r.ex, lat = settings.latency / 1000;
+  const onsets = ex.events.filter(e => e.onset);
+  const times = onsets.map(e => r.tStart + e.tick * r.spt);
+  let minGap = Infinity;
+  for (let i = 0; i + 1 < times.length; i++) minGap = Math.min(minGap, times[i + 1] - times[i]);
+  if (!isFinite(minGap)) minGap = 1;
+  const w = Math.max(0.06, Math.min(0.2, minGap * 0.5));
+  const taps = r.rawTaps.map(t => t - lat).filter(t => t > r.tStart - w && t < r.tEnd + w);
+  const pairs = [];
+  times.forEach((et, i) => taps.forEach((tt, j) => { const dt = tt - et; if (Math.abs(dt) <= w) pairs.push([Math.abs(dt), i, j, dt]); }));
+  pairs.sort((a, b) => a[0] - b[0]);
+  const usedN = new Set(), usedT = new Set(), notes = {};
+  pairs.forEach(([ad, i, j, dt]) => {
+    if (usedN.has(i) || usedT.has(j)) return;
+    usedN.add(i); usedT.add(j);
+    notes[onsets[i].idx] = { dt, grade: ad <= 0.035 ? 'perfect' : ad <= 0.07 ? 'good' : 'ok' };
+  });
+  let pts = 0, onTime = 0, miss = 0;
+  const offsBeat = [], offsOff = [], all = [];
+  let missAfterRest = 0;
+  onsets.forEach(e => {
+    const n = notes[e.idx];
+    if (!n){
+      notes[e.idx] = { grade: 'miss', dt: 0 }; miss++;
+      const prev = ex.events[e.idx - 1];
+      if (prev && prev.rest) missAfterRest++;
+      return;
+    }
+    pts += n.grade === 'perfect' ? 1 : n.grade === 'good' ? 0.85 : 0.5;
+    if (n.grade !== 'ok') onTime++;
+    all.push(n.dt);
+    (e.pos % METERS[ex.meter].beat === 0 ? offsBeat : offsOff).push(n.dt);
+  });
+  const extras = taps.length - usedT.size;
+  const total = onsets.length;
+  const score = Math.round(Math.max(0, (pts - 0.5 * extras) / total) * 100);
+  const mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
+  const tapTicks = taps.map(t => (t - r.tStart) / r.spt);
+  return { score, total, onTime, miss, extras, notes, tapTicks, mean: mean(all), meanBeat: mean(offsBeat), meanOff: mean(offsOff), nOff: offsOff.length, missAfterRest };
+}
+
+function finishTap(r){
+  const res = scoreRun(r);
+  state.feedback = res;
+  renderMain();
+  const key = `${r.ex.meter}|${settings.level}`;
+  const s = stats[key] || (stats[key] = { tries: 0, best: 0, recent: [] });
+  s.tries++; s.best = Math.max(s.best, res.score);
+  s.recent.push({ s: res.score, bpm: settings.tempo }); if (s.recent.length > 12) s.recent.shift();
+  persist();
+  renderProgress();
+
+  $('scoreNum').textContent = res.score;
+  let line = `${res.onTime} of ${res.total} notes on time`;
+  if (res.miss) line += `, ${res.miss} missed`;
+  if (res.extras) line += `, ${res.extras} extra tap${res.extras > 1 ? 's' : ''}`;
+  $('scoreLine').textContent = line + '.';
+  $('tipLine').textContent = tipFor(res, r.ex);
+  const nud = $('nudges'); nud.innerHTML = '';
+  const last3 = s.recent.slice(-3);
+  if (res.score >= 90){
+    addNudge(nud, `Speed up to ${Math.min(220, settings.tempo + 6)} bpm`, () => { setTempo(settings.tempo + 6); newRhythm(); });
+  }
+  if (last3.length === 3 && last3.every(x => x.s >= 90) && settings.level < 6){
+    addNudge(nud, `Move to level ${settings.level + 1}`, () => { settings.level++; persist(); syncControls(); newRhythm(); });
+  }
+  if (res.score < 60 && settings.tempo > 50){
+    addNudge(nud, `Slow down to ${Math.max(30, settings.tempo - 8)} bpm`, () => { setTempo(settings.tempo - 8); });
+  }
+  $('result').hidden = false;
+  padBig.textContent = '';
+  padSmall.textContent = 'Space to try again, N for a new rhythm';
+}
+function addNudge(parent, label, fn){
+  const b = document.createElement('button');
+  b.className = 'btn'; b.textContent = label; b.addEventListener('click', fn);
+  parent.appendChild(b);
+}
+function tipFor(res, ex){
+  const ms = v => Math.abs(Math.round(v * 1000));
+  if (res.miss > res.total / 3)
+    return 'Many notes went by without a tap. Drop the tempo until you can read one beat ahead of where you’re playing, then build speed back up.';
+  if (res.extras >= 2 && ex.events.some(e => e.tiedFrom))
+    return 'Extra taps often land on tied notes. A tie means hold, so the second note is silent: count it, don’t play it.';
+  if (res.missAfterRest >= 2)
+    return `${res.missAfterRest} of the misses came right after a rest. Count rests out loud (“1 &”) instead of waiting them out, and the next entry will be there.`;
+  if (res.nOff >= 2 && Math.abs(res.meanOff) > 0.03 && Math.abs(res.meanOff) > Math.abs(res.meanBeat) + 0.015)
+    return `Your off-beat notes were ${res.meanOff < 0 ? 'early' : 'late'} by about ${ms(res.meanOff)} ms, while on-beat notes were steadier. Say the subdivisions (“1 e & a”) under your breath so the off-beats have a place to land.`;
+  if (res.mean < -0.02) return `You were rushing by about ${ms(res.mean)} ms on average. Let each note sit on the click rather than reaching for it.`;
+  if (res.mean > 0.025) return `You were landing about ${ms(res.mean)} ms behind on average. Feel the subdivision before each note so you arrive with the beat, not after it.`;
+  if (res.score >= 90) return 'Clean. Hide the counting and the moving line, or switch the metronome to count-in only, to make it a real sight-reading test.';
+  return 'Look at where the red and amber dots cluster: that rhythm figure is the one to drill. Try again at a slower tempo if it keeps slipping.';
+}
+
+/* ---------- Calibration ---------- */
+function finishCalib(r){
+  const offs = [];
+  r.clicks.forEach((c, i) => {
+    if (i < 4) return;
+    let best = null;
+    r.rawTaps.forEach(t => { const d = t - c; if (Math.abs(d) < 0.25 && (best === null || Math.abs(d) < Math.abs(best))) best = d; });
+    if (best !== null) offs.push(best);
+  });
+  padBig.textContent = '';
+  if (offs.length < 6){
+    $('calibMsg').textContent = 'Not enough taps landed near the clicks. Try Calibrate again and tap with every click.';
+    padSmall.textContent = 'Calibration didn’t finish';
+    return;
+  }
+  offs.sort((a, b) => a - b);
+  const med = offs[Math.floor(offs.length / 2)];
+  settings.latency = Math.max(0, Math.min(250, Math.round(med * 1000)));
+  persist(); syncControls();
+  $('calibMsg').textContent = `Tap delay set to ${settings.latency} ms for this device.`;
+  padSmall.textContent = 'Calibrated. Press Space to start';
+}
+
+/* ---------- Main view ---------- */
+const state = { ex: null, layout: null, feedback: null, mode: 'tap' };
+
+function newRhythm(){
+  stopRun(true);
+  state.ex = generate(settings.meter, settings.level, settings.bars, state.ex);
+  state.feedback = null;
+  $('result').hidden = true;
+  padBig.textContent = '';
+  padSmall.textContent = 'Tap here or press Space to start';
+  renderMain();
+}
+function renderMain(){
+  if (!state.ex) return;
+  const lvlName = LEVEL_NAMES[fam(settings.meter)][Math.min(settings.level, maxLevel(settings.meter)) - 1];
+  const meterName = settings.meter === '2/2' ? 'Cut time' : settings.meter;
+  $('meta').innerHTML = `<strong>Level ${settings.level}</strong>, ${lvlName.toLowerCase()}. ${meterName} at ${settings.tempo} bpm${settings.meter === '6/8' ? ' (dotted-quarter beat)' : settings.meter === '2/2' ? ' (half-note beat)' : ''}.`;
+  state.layout = renderSheet($('sheet'), state.ex, {
+    counts: settings.showCounts,
+    feedback: state.feedback ? { notes: state.feedback.notes, tapTicks: state.feedback.tapTicks } : null
+  });
+  $('legend').hidden = !state.feedback;
+}
+function updateButtons(){
+  const tapping = run && run.kind === 'tap';
+  $('startBtn').textContent = tapping ? 'Stop' : 'Start';
+  $('hearBtn').textContent = run && run.kind === 'listen' ? 'Stop' : 'Hear it';
+  $('pickPlay').textContent = run && run.kind === 'pick' ? 'Stop' : 'Play';
+  $('calibBtn').textContent = run && run.kind === 'calib' ? 'Stop' : 'Calibrate';
+}
+
+/* ---------- Hear and pick ---------- */
+const pick = { ex: null, options: [], answered: false };
+function newPick(autoplay){
+  stopRun(true);
+  const bars = Math.min(settings.bars, 2);
+  const ex = generate(settings.meter, settings.level, bars, pick.ex);
+  const taken = new Set([signature(ex)]);
+  const opts = [ex];
+  for (let i = 0; i < 2; i++){ const d = mutate(ex, settings.level, taken); if (d) opts.push(d); }
+  for (let i = opts.length - 1; i > 0; i--){ const j = rand(i + 1); [opts[i], opts[j]] = [opts[j], opts[i]]; }
+  pick.ex = ex; pick.options = opts; pick.answered = false;
+  renderPick();
+  $('pickMsg').textContent = '';
+  $('pickNext').hidden = true;
+  if (autoplay) startRun('pick');
+}
+function renderPick(){
+  const wrap = $('choices');
+  wrap.innerHTML = '';
+  pick.options.forEach((ex, i) => {
+    const b = document.createElement('button');
+    b.className = 'choice';
+    b.innerHTML = `<span class="letter">${'ABC'[i]}</span><div class="mini"></div>`;
+    b.setAttribute('aria-label', `Option ${'ABC'[i]}`);
+    b.addEventListener('click', () => answerPick(i, b));
+    wrap.appendChild(b);
+    ex._mini = b.querySelector('.mini');
+  });
+  pick.options.forEach(ex => renderSheet(ex._mini, ex, { compact: true }));
+  renderPickScore();
+}
+function answerPick(i, btn){
+  if (pick.answered) return;
+  pick.answered = true;
+  const ok = pick.options[i] === pick.ex;
+  const buttons = Array.from($('choices').children);
+  buttons.forEach((b, k) => { b.disabled = true; if (pick.options[k] === pick.ex) b.classList.add('correct'); });
+  if (!ok) btn.classList.add('wrong');
+  pickStats.total++;
+  if (ok){ pickStats.right++; pickStats.streak++; pickStats.best = Math.max(pickStats.best, pickStats.streak); }
+  else pickStats.streak = 0;
+  persist();
+  $('pickMsg').textContent = ok ? 'Right.' : `Not that one. It was ${'ABC'[pick.options.indexOf(pick.ex)]}. Press Play to hear it again while you read it.`;
+  $('pickNext').hidden = false;
+  renderPickScore();
+  $('pickNext').focus();
+}
+function renderPickScore(){
+  $('pickScore').textContent = pickStats.total
+    ? `${pickStats.right} of ${pickStats.total} right, streak ${pickStats.streak} (best ${pickStats.best})`
+    : 'Press Play to hear the first rhythm';
+}
+
+/* ---------- Progress panel ---------- */
+function renderProgress(){
+  const fm = fam(settings.meter);
+  $('progTitle').textContent = `Your progress in ${settings.meter === '2/2' ? 'cut time' : settings.meter}`;
+  let html = '';
+  for (let l = 1; l <= 6; l++){
+    const s = stats[`${settings.meter}|${l}`];
+    const recent = s ? s.recent.slice(-5) : [];
+    const avg = recent.length ? Math.round(recent.reduce((a, x) => a + x.s, 0) / recent.length) : null;
+    html += `<div class="prog-row${l === settings.level ? ' current' : ''}">
+      <span class="lv">${l}</span><span class="nm">${LEVEL_NAMES[fm][l - 1]}</span>
+      <span class="val">${avg === null ? '–' : avg + '%'}</span>
+      <span class="meter"><i style="width:${avg || 0}%"></i></span></div>`;
+  }
+  html += `<p class="hint">Bars show your average over the last five runs. Three runs at 90% or better unlock a level-up suggestion.</p>`;
+  $('progress').innerHTML = html;
+}
+
+/* ---------- Controls ---------- */
+function seg(el, values, labels, get, set){
+  el.innerHTML = '';
+  values.forEach((v, i) => {
+    const b = document.createElement('button');
+    b.textContent = labels[i]; b.dataset.v = v;
+    b.addEventListener('click', () => { set(v); syncControls(); });
+    el.appendChild(b);
+  });
+  el._sync = () => Array.from(el.children).forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === String(get()))));
+}
+seg($('meterSeg'), ['4/4','3/4','2/4','2/2','6/8'], ['4/4','3/4','2/4','Cut','6/8'], () => settings.meter, v => { settings.meter = v; persist(); fillLevels(); refreshExercise(); });
+seg($('barsSeg'), ['1','2','4'], ['1','2','4'], () => settings.bars, v => { settings.bars = Number(v); persist(); refreshExercise(); });
+seg($('countSeg'), ['1','2'], ['1 bar','2 bars'], () => settings.countIn, v => { settings.countIn = Number(v); persist(); });
+
+function fillLevels(){
+  const sel = $('levelSel'), names = LEVEL_NAMES[fam(settings.meter)];
+  sel.innerHTML = names.map((n, i) => `<option value="${i + 1}">${i + 1}. ${n}</option>`).join('');
+  sel.value = String(settings.level);
+}
+function refreshExercise(){
+  if (state.mode === 'tap') newRhythm(); else newPick(false);
+  renderProgress();
+}
+function setTempo(v){
+  settings.tempo = Math.max(30, Math.min(220, Math.round(v)));
+  persist(); syncControls();
+  if (state.ex && !run) renderMain();
+}
+function syncControls(){
+  ['meterSeg','barsSeg','countSeg'].forEach(id => $(id)._sync());
+  $('levelSel').value = String(settings.level);
+  $('tempo').value = settings.tempo;
+  $('tempoRead').innerHTML = `${settings.tempo} <small>bpm</small>`;
+  $('clickSel').value = settings.click;
+  $('showCounts').checked = settings.showCounts;
+  $('followLine').checked = settings.follow;
+  $('tapSound').checked = settings.tapSound;
+  $('latency').value = settings.latency;
+  $('latRead').textContent = settings.latency;
+}
+
+$('levelSel').addEventListener('change', e => { settings.level = Number(e.target.value); persist(); refreshExercise(); });
+$('tempo').addEventListener('input', e => { stopRun(true); setTempo(Number(e.target.value)); });
+$('tempoDown').addEventListener('click', () => { stopRun(true); setTempo(settings.tempo - 4); });
+$('tempoUp').addEventListener('click', () => { stopRun(true); setTempo(settings.tempo + 4); });
+$('clickSel').addEventListener('change', e => { settings.click = e.target.value; persist(); });
+$('showCounts').addEventListener('change', e => { settings.showCounts = e.target.checked; persist(); if (!run) renderMain(); });
+$('followLine').addEventListener('change', e => { settings.follow = e.target.checked; persist(); });
+$('tapSound').addEventListener('change', e => { settings.tapSound = e.target.checked; persist(); });
+$('latency').addEventListener('input', e => { settings.latency = Number(e.target.value); persist(); $('latRead').textContent = settings.latency; });
+$('calibBtn').addEventListener('click', () => {
+  if (run && run.kind === 'calib') return stopRun();
+  if (state.mode !== 'tap') setMode('tap');
+  startRun('calib');
+});
+
+$('startBtn').addEventListener('click', () => { if (run && run.kind === 'tap') stopRun(); else startRun('tap'); });
+$('newBtn').addEventListener('click', newRhythm);
+$('hearBtn').addEventListener('click', () => { if (run && run.kind === 'listen') stopRun(); else startRun('listen'); });
+$('pickPlay').addEventListener('click', () => { if (run && run.kind === 'pick') stopRun(true), updateButtons(); else { if (!pick.ex) newPick(false); startRun('pick'); } });
+$('pickNext').addEventListener('click', () => newPick(true));
+
+pad.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  if (run && (run.kind === 'tap' || run.kind === 'calib')) tap(e);
+  else if (!run || run.kind === 'listen') startRun('tap');
+});
+pad.addEventListener('keydown', e => { if (e.key === 'Enter' && !run) { e.preventDefault(); startRun('tap'); } });
+
+const isField = t => t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA');
+window.addEventListener('keydown', e => {
+  if (e.code === 'Space'){
+    const tapping = run && (run.kind === 'tap' || run.kind === 'calib');
+    if (!tapping && (isField(e.target) || state.mode !== 'tap')) return;
+    e.preventDefault();
+    if (e.repeat) return;
+    if (tapping) tap(e);
+    else startRun('tap');
+  } else if (e.key === 'Escape' && run){
+    stopRun();
+  } else if ((e.key === 'n' || e.key === 'N') && !isField(e.target) && !e.metaKey && !e.ctrlKey && !e.altKey && state.mode === 'tap'){
+    newRhythm();
+  }
+}, true);
+window.addEventListener('keyup', e => {
+  if (e.code === 'Space' && state.mode === 'tap' && !isField(e.target)) e.preventDefault();
+}, true);
+document.addEventListener('visibilitychange', () => { if (document.hidden && run) stopRun(); });
+
+function setMode(mode){
+  stopRun(true);
+  state.mode = mode;
+  document.querySelectorAll('.modes button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.mode === mode)));
+  $('tapMode').hidden = mode !== 'tap';
+  $('pickMode').hidden = mode !== 'pick';
+  if (mode === 'pick'){ if (!pick.ex || pick.ex.meter !== settings.meter) newPick(false); else renderPick(); }
+  else renderMain();
+}
+document.querySelectorAll('.modes button').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+
+let rz;
+window.addEventListener('resize', () => {
+  clearTimeout(rz);
+  rz = setTimeout(() => {
+    if (run && run.kind === 'tap') return;
+    if (state.mode === 'tap') renderMain(); else if (pick.options.length) pick.options.forEach(ex => ex._mini && renderSheet(ex._mini, ex, { compact: true }));
+  }, 150);
+});
+
+/* ---------- Init ---------- */
+if (settings.level > 6 || settings.level < 1) settings.level = 1;
+if (!METERS[settings.meter]) settings.meter = '4/4';
+fillLevels();
+syncControls();
+newRhythm();
+renderProgress();
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (!run) renderMain(); });
+})();
+</script>
+</body>
+</html>
