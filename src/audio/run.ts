@@ -1,6 +1,7 @@
 import { METERS } from '../model/meters';
 import type { Exercise, Meter, Tick } from '../model/types';
 import type { Settings } from '../storage/store';
+import { heardTime } from './clock';
 import { getAudio } from './context';
 import { clickAt, noteAt, tapBlip } from './sounds';
 import { tapTime } from './taps';
@@ -26,8 +27,8 @@ export interface PlayRun extends RunBase {
 export type Run = CalibRun | PlayRun;
 
 export interface EngineEvents {
-  /** Called on every animation frame while a run is active. */
-  frame(run: Run, now: number): void;
+  /** Called on every animation frame while a run is active. `heard` is the audio time now audible. */
+  frame(run: Run, heard: number): void;
   finish(run: Run): void;
 }
 
@@ -58,7 +59,7 @@ export function createEngine(settings: Settings, events: EngineEvents) {
 
   function loop(): void {
     if (!run) return;
-    events.frame(run, getAudio().ctx.currentTime);
+    events.frame(run, heardTime(getAudio().ctx, performance.now()));
     raf = requestAnimationFrame(loop);
   }
 

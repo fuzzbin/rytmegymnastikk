@@ -82,20 +82,20 @@ function newRhythm(): void {
   tapView.newRhythm();
 }
 
-function onFrame(run: Run, now: number): void {
+function onFrame(run: Run, heard: number): void {
   if (run.kind === 'calib') {
-    const i = Math.floor((now - run.t0) / run.spb);
+    const i = Math.floor((heard - run.t0) / run.spb);
     pad.big(i >= 0 && i < run.clicks.length ? String((i % 4) + 1) : '');
     return;
   }
-  if (now < run.tStart) {
-    const b = Math.floor((now - run.t0) / run.spb);
+  if (heard < run.tStart) {
+    const b = Math.floor((heard - run.t0) / run.spb);
     pad.big(b >= 0 ? String((b % run.beats) + 1) : '');
     return;
   }
   if (run.kind === 'tap' && pad.smallText() !== 'Tap each note') { pad.small('Tap each note'); pad.big('●'); }
   if (run.kind === 'listen') pad.big('♪');
-  const tick = (now - run.tStart) / run.spt;
+  const tick = (heard - run.tStart) / run.spt;
   const sheet = tapView.sheet();
   if (store.settings.follow && run.kind !== 'pick' && tick < run.exercise.totalTicks) sheet?.movePlayhead(tick);
   else sheet?.hidePlayhead();
