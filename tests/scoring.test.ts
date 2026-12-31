@@ -3,7 +3,7 @@ import { build } from '../src/model/exercise';
 import { generate } from '../src/model/generator';
 import { METERS } from '../src/model/meters';
 import type { Exercise, MeterId } from '../src/model/types';
-import { calibrationLatency } from '../src/scoring/calibration';
+import { calibrate, calibrationMessage } from '../src/scoring/calibration';
 import { scoreRun } from '../src/scoring/match';
 import { suggestNudges } from '../src/scoring/nudges';
 import { loadLegacy, seeded } from './legacy';
@@ -60,11 +60,20 @@ describe('scoreRun', () => {
   });
 });
 
-describe('calibrationLatency', () => {
+describe('calibrate', () => {
   const clicks = Array.from({ length: 16 }, (_, i) => i);
-  it('takes the median offset', () => expect(calibrationLatency(clicks, clicks.map((c) => c + 0.042))).toBe(42));
-  it('clamps early tappers to zero', () => expect(calibrationLatency(clicks, clicks.map((c) => c - 0.02))).toBe(0));
-  it('gives up with too few taps', () => expect(calibrationLatency(clicks, [4, 5, 6])).toBeNull());
+  it('takes the median offset', () => expect(calibrate(clicks, clicks.map((c) => c + 0.042))).toEqual({ measured: 42, latency: 42 }));
+  it('does not compensate early tapping, but reports it', () => expect(calibrate(clicks, clicks.map((c) => c - 0.028))).toEqual({ measured: -28, latency: 0 }));
+  it('gives up with too few taps', () => expect(calibrate(clicks, [4, 5, 6])).toBeNull());
+});
+
+describe('calibrationMessage', () => {
+  it('states the delay that was set', () => {
+    expect(calibrationMessage({ measured: 42, latency: 42 })).toBe('Forsinkelsen er satt til 42 ms for denne enheten.');
+  });
+  it('explains why early tapping gives 0 ms', () => {
+    expect(calibrationMessage({ measured: -28, latency: 0 })).toBe('Du tappet i snitt 28 ms foran klikket. Kompensasjonen settes til 0 ms.');
+  });
 });
 
 describe('suggestNudges', () => {

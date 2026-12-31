@@ -1,8 +1,15 @@
+export interface Calibration {
+  /** Median tap offset from the click in ms; negative is early. */
+  measured: number;
+  /** Compensation to apply: never negative, so early tapping still shows in the score. */
+  latency: number;
+}
+
 /**
- * Tap delay in ms from tapping along to clicks: the median offset, ignoring the
- * first four clicks. Null if fewer than six clicks got a tap.
+ * From tapping along to clicks, ignoring the first four. Null if fewer than six
+ * clicks got a tap.
  */
-export function calibrationLatency(clicks: number[], taps: number[]): number | null {
+export function calibrate(clicks: number[], taps: number[]): Calibration | null {
   const offs: number[] = [];
   clicks.forEach((c, i) => {
     if (i < 4) return;
@@ -13,5 +20,12 @@ export function calibrationLatency(clicks: number[], taps: number[]): number | n
   if (offs.length < 6) return null;
   offs.sort((a, b) => a - b);
   const med = offs[Math.floor(offs.length / 2)];
-  return Math.max(0, Math.min(250, Math.round(med * 1000)));
+  const measured = Math.round(med * 1000);
+  return { measured, latency: Math.max(0, Math.min(250, measured)) };
+}
+
+export function calibrationMessage({ measured, latency }: Calibration): string {
+  return measured < 0
+    ? `Du tappet i snitt ${-measured} ms foran klikket. Kompensasjonen settes til 0 ms.`
+    : `Forsinkelsen er satt til ${latency} ms for denne enheten.`;
 }

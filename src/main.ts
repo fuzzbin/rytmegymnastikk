@@ -1,6 +1,6 @@
 import './style.css';
 import { createEngine, type PlayRun, type Run } from './audio/run';
-import { calibrationLatency } from './scoring/calibration';
+import { calibrate, calibrationMessage } from './scoring/calibration';
 import { scoreRun } from './scoring/match';
 import { suggestNudges, type Nudge } from './scoring/nudges';
 import { createStore, recordRun } from './storage/store';
@@ -146,17 +146,18 @@ function applyNudge(n: Nudge): void {
 
 function finishCalibration(clicks: number[], taps: number[]): void {
   pad.big('');
-  const latency = calibrationLatency(clicks, taps);
-  if (latency === null) {
+  const result = calibrate(clicks, taps);
+  if (!result) {
     $('calibMsg').textContent = 'For få tapp traff nær klikkene. Kalibrer på nytt og tapp på hvert klikk.';
     pad.small('Kalibreringen ble ikke fullført');
     return;
   }
-  store.settings.latency = latency;
+  store.settings.latency = result.latency;
   store.persist();
   settingsPanel.sync();
-  $('calibMsg').textContent = `Forsinkelsen er satt til ${latency} ms for denne enheten.`;
-  pad.small(hint(`Kalibrert til ${latency} ms. Trykk mellomrom for å starte`, `Kalibrert til ${latency} ms. Tapp for å starte`));
+  const message = calibrationMessage(result);
+  $('calibMsg').textContent = message;
+  pad.small(`${message} ${hint('Trykk mellomrom for å starte.', 'Tapp for å starte.')}`);
 }
 
 function tap(eventStamp: number): void {
