@@ -22,7 +22,10 @@ export function createTapView(store: Store, pad: Pad) {
     const meterName = settings.meter === '2/2' ? 'Alla breve' : settings.meter;
     const beatNote = settings.meter === '6/8' ? ' (slag på punktert fjerdedel)' : settings.meter === '2/2' ? ' (slag på halvnote)' : '';
     $('meta').innerHTML = `<strong>Nivå ${settings.level}</strong>, ${lvlName.toLowerCase()}. ${meterName} i ${settings.tempo} bpm${beatNote}.`;
-    sheet = mountSheet($('sheet'), ex, { counts: settings.showCounts, feedback });
+    // Only with a mouse: touch layouts give the room to the pad instead.
+    const desktop = window.matchMedia('(pointer: fine) and (min-width: 701px)').matches;
+    const room = desktop ? Math.max(170, window.innerHeight - 505) : undefined;
+    sheet = mountSheet($('sheet'), ex, { counts: settings.showCounts, feedback }, room);
     $('legend').hidden = !feedback;
   }
 

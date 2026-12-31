@@ -228,6 +228,8 @@ footer{ margin:0; }
   .prog-row{ grid-template-columns:1.2rem minmax(0,1fr) 3.5rem 2.6rem; }
   .prog-row .meter{ grid-column:3; grid-row:1; }
   .prog-row .val{ grid-column:4; grid-row:1; }
+}
+@media (min-width:701px) and (pointer:coarse){
   #side:has(.result:not([hidden])) #progress, #side.quiz #progress{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:2px 12px; }
   #side:has(.result:not([hidden])) .prog-row, #side.quiz .prog-row{ grid-template-columns:1.2rem 1fr; border:0; }
   #side:has(.result:not([hidden])) .prog-row .nm, #side.quiz .prog-row .nm{ display:none; }
@@ -254,4 +256,26 @@ footer{ margin:0; }
 }
 @media (max-width:700px){
   .actions{ position:sticky; bottom:0; z-index:3; background:var(--bg); padding:8px 0 calc(8px + env(safe-area-inset-bottom, 0px)); }
+}
+
+/* ---------- Mouse and keyboard: large music, a slim tap strip, results below ---------- */
+@media (pointer:fine) and (min-width:701px){
+  .layout{ align-content:start; grid-template-columns:minmax(0,1fr); grid-template-rows:none; grid-template-areas:"meta" "music" "strip" "side"; }
+  .pad{ grid-area:strip; min-height:92px; flex-direction:row; justify-content:flex-start; gap:18px; padding:8px 420px 8px 20px; text-align:left; }
+  .pad-big{ font-size:3.5rem; min-width:3.5rem; text-align:center; font-variant-numeric:lining-nums; }
+  .actions{ grid-area:strip; justify-self:end; align-self:center; margin-right:14px; background:var(--bg); padding:6px; border-radius:6px; position:relative; }
+  #pickMode{ grid-column:1; grid-row:1 / 4; }
+  .side-slot, .layout.picking .side-slot{ grid-area:auto; grid-column:1; grid-row:4; }
+  #side{ position:static; overflow:visible; flex-direction:row; align-items:stretch; }
+  #side .result{ flex:0 1 440px; align-content:start; }
+  #progressPanel{ flex:1; min-width:0; }
+  #progress{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); column-gap:18px; }
+  .prog-row, .prog-row:first-of-type{ border-top:0; }
+}
+@media (pointer:fine) and (min-width:701px){
+  #side{ flex-wrap:wrap; }
+  #side .result{ flex:1 1 340px; max-width:460px; }
+  #side.quiz #progressPanel, #side:has(.result[hidden]) #progressPanel{ flex-basis:100%; }
+  #progressPanel{ flex:1 1 380px; }
+  #side #progress{ grid-template-columns:repeat(auto-fit, minmax(min(250px,100%), 1fr)); }
 }

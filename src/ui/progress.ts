@@ -10,7 +10,7 @@ export function renderProgress({ settings, stats }: Store): void {
     const s = stats[`${settings.meter}|${l}`];
     const recent = s ? s.recent.slice(-5) : [];
     const avg = recent.length ? Math.round(recent.reduce((a, x) => a + x.s, 0) / recent.length) : null;
-    html += `<div class="prog-row${l === settings.level ? ' current' : ''}">
+    html += `<div class="prog-row${l === settings.level ? ' current' : ''}" title="${names[l - 1]}">
       <span class="lv">${l}</span><span class="nm">${names[l - 1]}</span>
       <span class="val">${avg === null ? '–' : avg + '%'}</span>
       <span class="meter"><i style="width:${avg || 0}%"></i></span></div>`;
