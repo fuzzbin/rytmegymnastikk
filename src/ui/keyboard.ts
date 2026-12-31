@@ -4,6 +4,7 @@ export interface KeyboardHooks {
   running(): boolean;
   tapMode(): boolean;
   tap(eventStamp: number): void;
+  release(eventStamp: number): void;
   start(): void;
   stop(): void;
   newRhythm(): void;
@@ -27,6 +28,8 @@ export function bindKeyboard(h: KeyboardHooks): void {
     }
   }, true);
   window.addEventListener('keyup', (e) => {
-    if (e.code === 'Space' && h.tapMode() && !isField(e.target)) e.preventDefault();
+    if (e.code !== 'Space') return;
+    h.release(e.timeStamp);
+    if (h.tapMode() && !isField(e.target)) e.preventDefault();
   }, true);
 }

@@ -1,4 +1,5 @@
 import { countLabel } from '../model/counting';
+import { noteSpans } from '../model/spans';
 import { METERS } from '../model/meters';
 import type { Exercise, RhythmEvent } from '../model/types';
 import { f, flagSVG, headSVG, restSVG } from './glyphs';
@@ -133,6 +134,21 @@ export function renderSheet(ex: Exercise, containerWidth: number, o: SheetOption
     if (o.feedback) {
       g = `<line x1="${R.x0}" y1="${fbY}" x2="${f(R.x1)}" y2="${fbY}" stroke="var(--rule)" stroke-width="1.5"/>` + g;
       tapByRow[ri].forEach((tx) => { g += `<line x1="${f(tx)}" y1="${fbY - 9}" x2="${f(tx)}" y2="${fbY + 9}" stroke="var(--brass)" stroke-width="2.2" stroke-linecap="round"/>`; });
+    }
+    if (o.hold && o.feedback) {
+      // Written length above, held length below. A span never leaves its line.
+      const endX = (tick: number) => {
+        const p = tickToX(layout, ex, Math.max(0, Math.min(ex.totalTicks - 0.01, tick)))!;
+        return p.row === ri ? p.x : p.row < ri ? R.x0 : R.x1;
+      };
+      for (const s of noteSpans(ex)) {
+        if (tickToX(layout, ex, s.tick)!.row !== ri) continue;
+        g += `<line class="written" x1="${f(endX(s.tick))}" y1="${fbY + 30}" x2="${f(Math.max(endX(s.tick) + 2, endX(s.end - 0.01) - 3))}" y2="${fbY + 30}" stroke="var(--muted)" stroke-width="3"/>`;
+        const held = o.feedback.hold?.notes[s.idx];
+        if (!held) continue;
+        const col = held.points === 1 ? 'var(--good)' : held.points ? 'var(--ok)' : 'var(--bad)';
+        g += `<line class="held" x1="${f(endX(held.from))}" y1="${fbY + 37}" x2="${f(Math.max(endX(held.from) + 2, endX(held.to)))}" y2="${fbY + 37}" stroke="${col}" stroke-width="5"/>`;
+      }
     }
     g += `<line class="ph" x1="0" y1="6" x2="0" y2="${h - 4}" stroke="var(--brass)" stroke-width="2.5" visibility="hidden"/>`;
     html += `<svg viewBox="0 0 ${W} ${h}" width="${W}" height="${h}" role="img" aria-label="Noter, linje ${ri + 1}">${g}</svg>`;

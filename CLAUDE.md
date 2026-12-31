@@ -19,7 +19,8 @@ The layout no longer follows the prototype: see
 scoring and timing still match it, except the level ladder, quarter triplets
 and triplet handling in the metronome and counting: see
 `docs/superpowers/specs/2026-12-31-levels-arve-design.md`. There is also an
-"Arve-modus" named after the orchestra's conductor.
+"Arve-modus" named after the orchestra's conductor, and a "Holdemodus" that
+also scores note lengths (`2026-12-31-hold-mode-design.md`).
 
 ## Where this came from
 

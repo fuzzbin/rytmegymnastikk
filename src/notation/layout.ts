@@ -4,12 +4,15 @@ import type { Exercise, Tick } from '../model/types';
 export interface SheetOptions {
   compact?: boolean;
   counts?: boolean;
+  /** Room for held lengths under the feedback. */
+  hold?: boolean;
   feedback?: Feedback | null;
 }
 
 export interface Feedback {
   notes: Record<number, { grade: 'perfect' | 'good' | 'ok' | 'miss'; dt: number }>;
   tapTicks: number[];
+  hold?: { notes: Record<number, { verdict: 'good' | 'short' | 'long'; points: number; from: number; to: number }> };
 }
 
 export interface BarLayout { row: number; x0: number; x1: number; pts: [Tick, number][] }
@@ -52,7 +55,7 @@ export function layoutSheet(ex: Exercise, containerWidth: number, o: SheetOption
   const cy = o.compact ? 46 : 60;
   let h = cy + 24;
   const countsY = h + 12; if (o.counts) h += 24;
-  const feedbackY = h + 12; if (o.feedback) h += 46;
+  const feedbackY = h + 12; if (o.feedback) h += o.hold ? 64 : 46;
 
   const layout: Layout = { width: W, height: h, cy, countsY, feedbackY, timeSigWidth: tsW, leftPad: lp, bars: [], rows: [], xs: [] };
   rows.forEach((row, ri) => {

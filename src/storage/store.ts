@@ -19,6 +19,8 @@ export interface Settings {
   /** Unset follows the system. */
   theme?: 'light' | 'dark';
   arve?: boolean;
+  /** Note lengths are scored too. */
+  hold?: boolean;
 }
 
 export interface LevelStats { tries: number; best: number; recent: { s: number; bpm: number }[] }
@@ -62,6 +64,9 @@ export function createStore(storage: () => Storage = () => localStorage): Store 
     },
   };
 }
+
+/** Hold mode keeps its own history. */
+export const statsKey = (meter: string, level: number, hold?: boolean): string => `${meter}|${level}${hold ? '|hold' : ''}`;
 
 export function recordRun(stats: Store['stats'], key: string, score: number, bpm: number): LevelStats {
   const s = stats[key] || (stats[key] = { tries: 0, best: 0, recent: [] });

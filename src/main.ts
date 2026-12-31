@@ -3,9 +3,10 @@ import { arveName } from './model/meters';
 import { maxLevel } from './model/patterns';
 import { createEngine, type PlayRun, type Run } from './audio/run';
 import { calibrate, calibrationMessage } from './scoring/calibration';
+import { scoreHold } from './scoring/hold';
 import { scoreRun } from './scoring/match';
 import { suggestNudges, type Nudge } from './scoring/nudges';
-import { createStore, recordRun } from './storage/store';
+import { createStore, recordRun, statsKey } from './storage/store';
 import { $, hint } from './ui/dom';
 import { bindKeyboard } from './ui/keyboard';
 import { createPad } from './ui/pad';
@@ -106,7 +107,10 @@ function onFrame(run: Run, heard: number): void {
     pad.big(b >= 0 ? String((b % run.beats) + 1) : '');
     return;
   }
-  if (run.kind === 'tap' && pad.smallText() !== 'Tapp hver note') { pad.small('Tapp hver note'); pad.big('●'); }
+  if (run.kind === 'tap') {
+    const prompt = run.hold ? 'Hold hver note' : 'Tapp hver note';
+    if (pad.smallText() !== prompt) { pad.small(prompt); pad.big('●'); }
+  }
   if (run.kind === 'listen') pad.big('♪');
   const tick = (heard - run.tStart) / run.spt;
   const sheet = tapView.sheet();
@@ -125,9 +129,11 @@ function onFinish(run: Run): void {
 
 function finishTap(run: PlayRun): void {
   const { settings } = store;
-  const res = scoreRun({ ...run, latencyMs: settings.latency });
+  const input = { ...run, latencyMs: settings.latency };
+  const scored = scoreRun(input);
+  const res = run.hold ? scoreHold(scored, { ...input, rawReleases: run.presses.ups(run.tEnd + 0.4) }) : scored;
   tapView.setFeedback(res);
-  const stats = recordRun(store.stats, `${run.exercise.meter}|${settings.level}`, res.score, settings.tempo);
+  const stats = recordRun(store.stats, statsKey(run.exercise.meter, settings.level, run.hold), res.score, settings.tempo);
   store.persist();
   renderProgress(store);
   const nudges = suggestNudges(res.score, stats.recent.map((r) => r.s), settings.tempo, settings.level, maxLevel(settings.meter))
@@ -185,9 +191,27 @@ $('arveBtn').addEventListener('click', () => {
   if (mode === 'tap' && !running()) tapView.render();
 });
 
-function tap(eventStamp: number): void {
-  if (engine.tap(eventStamp)) pad.flash();
+function tap(eventStamp: number, source: string | number = 'key'): void {
+  if (engine.tap(eventStamp, source)) pad.flash();
 }
+
+const release = (eventStamp: number, source: string | number = 'key') => engine.release(eventStamp, source);
+
+function showHold(): void {
+  $('holdBtn').setAttribute('aria-checked', String(!!store.settings.hold));
+}
+
+$('holdBtn').addEventListener('click', () => {
+  stopRun(true);
+  store.settings.hold = !store.settings.hold;
+  store.persist();
+  showHold();
+  renderProgress(store);
+  tapView.clearFeedback();
+  pad.big('');
+  pad.small(store.settings.hold ? 'Holdemodus: hold hver note helt ut' : hint('Tapp her eller trykk mellomrom for å starte', 'Tapp her for å starte'));
+  if (mode === 'tap') tapView.render();
+});
 
 function setMode(next: Mode): void {
   stopRun(true);
@@ -210,9 +234,13 @@ document.querySelectorAll<HTMLElement>('.modes button').forEach((b) => b.addEven
 
 pad.el.addEventListener('pointerdown', (e) => {
   e.preventDefault();
-  if (tapping()) tap(e.timeStamp);
+  if (tapping()) tap(e.timeStamp, e.pointerId);
   else if (!running() || running() === 'listen') startRun('tap');
 });
+// The finger may slide off the pad before it lifts.
+for (const type of ['pointerup', 'pointercancel'] as const) window.addEventListener(type, (e) => release(e.timeStamp, e.pointerId));
+// A long press must not open the context menu.
+pad.el.addEventListener('contextmenu', (e) => e.preventDefault());
 pad.el.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !running()) { e.preventDefault(); startRun('tap'); } });
 
 bindKeyboard({
@@ -220,6 +248,7 @@ bindKeyboard({
   running: () => !!running(),
   tapMode: () => mode === 'tap',
   tap,
+  release,
   start: () => startRun('tap'),
   stop: () => stopRun(),
   newRhythm,
@@ -237,6 +266,7 @@ window.addEventListener('resize', () => {
 
 $('silentHint').hidden = !isIOS(navigator.userAgent, navigator.maxTouchPoints);
 showArve();
+showHold();
 newRhythm();
 renderProgress(store);
 void document.fonts?.ready.then(() => { if (!engine.current()) tapView.render(); });

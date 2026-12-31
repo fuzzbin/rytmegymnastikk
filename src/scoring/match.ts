@@ -1,5 +1,6 @@
 import { METERS } from '../model/meters';
 import type { Exercise } from '../model/types';
+import type { HoldResult } from './hold';
 
 export type Grade = 'perfect' | 'good' | 'ok' | 'miss';
 export interface NoteResult { grade: Grade; /** Seconds, negative is early. */ dt: number }
@@ -29,6 +30,8 @@ export interface ScoreResult {
   meanOff: number;
   nOff: number;
   missAfterRest: number;
+  /** Set in hold mode. */
+  hold?: HoldResult;
 }
 
 const mean = (a: number[]) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0);

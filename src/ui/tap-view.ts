@@ -25,8 +25,9 @@ export function createTapView(store: Store, pad: Pad) {
     // Only with a mouse: touch layouts give the room to the pad instead.
     const desktop = window.matchMedia('(pointer: fine) and (min-width: 701px)').matches;
     const room = desktop ? Math.max(170, window.innerHeight - 505) : undefined;
-    sheet = mountSheet($('sheet'), ex, { counts: settings.showCounts, feedback }, room);
+    sheet = mountSheet($('sheet'), ex, { counts: settings.showCounts, hold: !!settings.hold, feedback }, room);
     $('legend').hidden = !feedback;
+    $('legendHold').hidden = !settings.hold;
   }
 
   function clearFeedback(): void {
@@ -44,7 +45,9 @@ export function createTapView(store: Store, pad: Pad) {
       ex = generate(settings.meter, settings.level, settings.bars, ex);
       clearFeedback();
       pad.big('');
-      pad.small(hint('Tapp her eller trykk mellomrom for å starte', 'Tapp her for å starte'));
+      pad.small(settings.hold
+        ? hint('Trykk mellomrom for å starte, og hold hver note helt ut', 'Tapp for å starte, og hold hver note helt ut')
+        : hint('Tapp her eller trykk mellomrom for å starte', 'Tapp her for å starte'));
       render();
     },
   };

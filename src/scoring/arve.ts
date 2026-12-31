@@ -1,6 +1,7 @@
 /** Comments in the voice of Arve, the orchestra's conductor, for Arve mode. */
 import type { Exercise, Random } from '../model/types';
 import type { ScoreResult } from './match';
+import { lengthFault } from './tips';
 
 const COMMENTS = {
   great: [
@@ -42,6 +43,14 @@ const COMMENTS = {
     '«Litt sent ute. Bussen går, og slaget gikk med den. Du står bak.»',
     '«Avslappet, ja. Men så langt bak slaget er selv ikke de store jazzheltene.»',
   ],
+  short: [
+    '«Mer luft! Den noten var betalt for i sin helhet, så hold den.»',
+    '«Hold tonen! Du er blåser, ikke slagverker.»',
+  ],
+  long: [
+    '«Pausen begynte. Saksofonen fikk tydeligvis ikke beskjeden.»',
+    '«Nydelig lang tone. Synd den skulle vært kortere.»',
+  ],
   quizRight: ['«Godt hørt! Ørene virker.»', '«Riktig. Du har faktisk hørt på øvelsen!»', '«Ja! Sånne ører vil jeg ha i korpset.»'],
   quizWrong: ['«Nei du. Hør en gang til, og ikke tenk på middagen.»', '«Godt forsøk. Feil, men godt.»', '«Den rytmen står i et annet stykke.»'],
 };
@@ -52,6 +61,7 @@ const one = (list: string[], random: Random) => list[Math.min(list.length - 1, M
 export function arveComment(res: ScoreResult, ex: Exercise, random: Random = Math.random): string {
   const kind = res.score >= 90 ? 'great'
     : res.miss > res.total / 3 ? 'missing'
+    : lengthFault(res) ? (lengthFault(res) === 'long' ? 'long' : lengthFault(res) === 'tie' ? 'ties' : 'short')
     : res.extras >= 2 && ex.events.some((e) => e.tiedFrom) ? 'ties'
     : res.missAfterRest >= 2 ? 'rests'
     : res.mean < -0.02 ? 'rushing'

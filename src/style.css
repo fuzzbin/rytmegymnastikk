@@ -57,7 +57,7 @@ h2{ font-size:1.15rem; margin:0 0 .75rem; }
   background:var(--pad); color:var(--pad-ink);
   border-radius:4px; min-height:150px; display:flex; flex-direction:column;
   align-items:center; justify-content:center; text-align:center; gap:4px;
-  cursor:pointer; user-select:none; -webkit-user-select:none; touch-action:manipulation;
+  cursor:pointer; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; touch-action:manipulation;
   padding:16px; position:relative; overflow:hidden;
 }
 .pad-big{ font-family:"Young Serif", Georgia, serif; font-size:clamp(3rem, 10vw, 5.2rem); line-height:1; min-height:1em; color:var(--brass); }
@@ -130,7 +130,9 @@ kbd{ font-family:inherit; font-size:.82rem; border:1px solid var(--rule); border
 /* ---------- Layout: toolbar (laptop and default) ---------- */
 .app{ max-width:1280px; margin:0 auto; padding:14px 24px; display:flex; flex-direction:column; gap:12px; min-height:100dvh; }
 header{ display:flex; flex-wrap:wrap; align-items:center; gap:8px 20px; }
-.switches{ margin-left:auto; display:flex; gap:8px; }
+.switches{ margin-left:auto; display:flex; align-items:center; gap:8px; }
+.toggles{ display:flex; gap:16px; }
+#legendHold[hidden]{ display:none; }
 .toggle{ display:inline-flex; align-items:center; gap:.5em; border:0; background:transparent; color:var(--ink); font:inherit; font-weight:700; cursor:pointer; white-space:nowrap; padding:.3rem 0; }
 .toggle::before{ content:""; flex:none; width:2.5em; height:1.4em; border-radius:999px; border:1.5px solid var(--ink);
   background:radial-gradient(circle closest-side, var(--ink) 92%, transparent) left .15em center / 1em 1em no-repeat; transition:background-position .15s; }
@@ -247,8 +249,10 @@ footer{ margin:0; }
 @media (max-width:700px){
   header{ column-gap:8px; }
   h1{ font-size:1.15rem; flex:1 1 0; min-width:0; }
-  .switches{ gap:4px; }
-  #themeBtn, #arveBtn{ font-size:.75rem; white-space:nowrap; }
+  .switches{ display:contents; }
+  .toggles{ order:2; flex-basis:100%; justify-content:flex-end; gap:20px; }
+  .toggles .toggle{ padding:.1rem 0; }
+  #themeBtn, #arveBtn, #holdBtn{ font-size:.75rem; white-space:nowrap; }
   #themeBtn{ padding:.3rem .45rem; }
   .toolbar .seg{ flex-wrap:nowrap; }
 }
