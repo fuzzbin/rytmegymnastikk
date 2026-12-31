@@ -76,6 +76,12 @@ export function layoutSheet(ex: Exercise, containerWidth: number, o: SheetOption
       layout.bars[bi] = { row: ri, x0: bx, x1: bx + bw, pts };
       x += bw;
     });
+    // Within a line, a bar ends where the next one's first note is, so the
+    // playhead crosses the barline at an even pace instead of jumping.
+    row.slice(1).forEach((bi) => {
+      const prev = layout.bars[bi - 1].pts;
+      prev[prev.length - 1][1] = layout.bars[bi].pts[0][1];
+    });
     layout.rows.push({ x0: lp, x1: x, bars: row });
   });
   return layout;
