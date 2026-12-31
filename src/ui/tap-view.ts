@@ -1,5 +1,5 @@
 import { generate } from '../model/generator';
-import { LEVEL_NAMES, familyOf } from '../model/meters';
+import { LEVEL_NAMES, arveName, familyOf } from '../model/meters';
 import { maxLevel } from '../model/patterns';
 import type { GeneratedExercise } from '../model/types';
 import type { ScoreResult } from '../scoring/match';
@@ -21,7 +21,7 @@ export function createTapView(store: Store, pad: Pad) {
     const lvlName = LEVEL_NAMES[familyOf(settings.meter)][Math.min(settings.level, maxLevel(settings.meter)) - 1];
     const meterName = settings.meter === '2/2' ? 'Alla breve' : settings.meter;
     const beatNote = settings.meter === '6/8' ? ' (slag på punktert fjerdedel)' : settings.meter === '2/2' ? ' (slag på halvnote)' : '';
-    $('meta').innerHTML = `<strong>Nivå ${settings.level}</strong>, ${lvlName.toLowerCase()}. ${meterName} i ${settings.tempo} bpm${beatNote}.`;
+    $('meta').innerHTML = `<strong>Nivå ${settings.level}</strong>, ${settings.arve ? `${arveName(settings.meter, settings.level)}: ` : ''}${lvlName.toLowerCase()}. ${meterName} i ${settings.tempo} bpm${beatNote}.`;
     // Only with a mouse: touch layouts give the room to the pad instead.
     const desktop = window.matchMedia('(pointer: fine) and (min-width: 701px)').matches;
     const room = desktop ? Math.max(170, window.innerHeight - 505) : undefined;

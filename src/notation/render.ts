@@ -83,6 +83,14 @@ export function renderSheet(ex: Exercise, containerWidth: number, o: SheetOption
         }
         i = j + 1;
       }
+      // quarter triplets have no beam, so they get a bracket
+      for (let k = 0; k + 2 < evs.length; k++) {
+        if (!evs[k].tup || evs[k].base !== '4') continue;
+        const a = x(evs[k]) + 5.7, b = x(evs[k + 2]) + 5.7, mid = (a + b) / 2, y = top - 9;
+        g += `<path class="tuplet" d="M${f(a)} ${y + 5}V${y}H${f(mid - 8)}M${f(mid + 8)} ${y}H${f(b)}V${y + 5}" fill="none" stroke="currentColor" stroke-width="1.1"/>`;
+        g += `<text x="${f(mid)}" y="${y + 4}" font-family="Young Serif, Georgia, serif" font-style="italic" font-size="13" text-anchor="middle" fill="currentColor">3</text>`;
+        k += 2;
+      }
       // ties
       evs.forEach((e, idx) => {
         const n = evs[idx + 1];
@@ -94,7 +102,7 @@ export function renderSheet(ex: Exercise, containerWidth: number, o: SheetOption
       // counting
       if (o.counts) {
         evs.forEach((e) => {
-          const lb = countLabel(meter, e.pos);
+          const lb = countLabel(meter, e.pos, e.tup ? e.d : undefined);
           if (!lb) return;
           const quiet = e.rest || e.tiedFrom;
           g += `<text x="${f(x(e))}" y="${countsY}" font-size="12.5" text-anchor="middle" fill="${quiet ? 'var(--muted)' : 'currentColor'}" font-family="Atkinson Hyperlegible, sans-serif">${quiet ? '(' + lb + ')' : lb}</text>`;

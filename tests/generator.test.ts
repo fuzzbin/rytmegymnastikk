@@ -7,7 +7,7 @@ import type { MeterId } from '../src/model/types';
 import { seeded } from './legacy';
 
 const cases = (Object.keys(METERS) as MeterId[]).flatMap((meter) =>
-  [1, 2, 3, 4, 5, 6].map((level) => [meter, level] as const));
+  Array.from({ length: maxLevel(meter) }, (_, i) => [meter, i + 1] as const));
 
 describe.each(cases)('generate %s level %i', (meter, level) => {
   const random = seeded(level * 31 + METERS[meter].bar);

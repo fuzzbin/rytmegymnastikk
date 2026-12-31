@@ -15,12 +15,15 @@
 <body>
 <div class="app">
   <header>
-    <h1>Rytmegymnastikk</h1>
+    <h1 id="title">Rytmegymnastikk</h1>
     <div class="modes" role="tablist" aria-label="Øvingsmodus">
       <button role="tab" aria-selected="true" data-mode="tap">Tapp rytmen</button>
       <button role="tab" aria-selected="false" data-mode="pick">Hør og velg</button>
     </div>
-    <button class="btn" id="themeBtn">Mørk modus</button>
+    <div class="switches">
+      <button class="toggle" id="arveBtn" role="switch" aria-checked="false">Arve-modus</button>
+      <button class="btn" id="themeBtn">Mørk modus</button>
+    </div>
     <p class="hint" id="silentHint" hidden>Ingen lyd? Stillemodus demper appen. Sjekk lydbryteren på siden, eller Kontrollsenter.</p>
   </header>
 
@@ -113,6 +116,7 @@
           <div>
             <p id="scoreLine"></p>
             <p id="tipLine"></p>
+            <p id="arveLine" class="arve" hidden></p>
             <div class="nudges" id="nudges"></div>
           </div>
         </section>

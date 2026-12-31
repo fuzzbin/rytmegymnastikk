@@ -27,10 +27,10 @@ describe('grades', () => {
     expect(run(quarters, shifted(0.1))).toMatchObject({ score: 50, onTime: 0, miss: 0 });
   });
   it('never narrows the window below 60 ms, however fast', () => {
-    const fast = bar('2/4', ['16 16 16 16', 1], ['4', 1]);
-    const spt = 0.02; // 60 ms between sixteenths
+    const fast = bar('2/4', ['8t 8t 8t', 1], ['4', 1]);
+    const spt = 0.015; // 60 ms between triplet eighths
     const taps = fast.events.map((e) => START + e.tick * spt);
-    expect(run(fast, taps.map((t, i) => (i === 4 ? t + 0.055 : t)), spt).miss).toBe(0);
+    expect(run(fast, taps.map((t, i) => (i === 3 ? t + 0.055 : t)), spt).miss).toBe(0);
   });
 });
 

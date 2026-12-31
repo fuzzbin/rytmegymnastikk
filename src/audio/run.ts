@@ -1,6 +1,7 @@
 import { METERS } from '../model/meters';
-import type { Exercise, Meter, Tick } from '../model/types';
+import type { Exercise, Meter, RhythmEvent, Tick } from '../model/types';
 import type { Settings } from '../storage/store';
+import { clickSchedule } from './clicks';
 import { heardTime } from './clock';
 import { getAudio } from './context';
 import { clickAt, noteAt, tapBlip } from './sounds';
@@ -33,12 +34,8 @@ export interface EngineEvents {
 }
 
 /** `accentEvery` and ticks are relative to `fromTick`. */
-function scheduleClicks(dest: AudioNode, t0: number, spt: number, ticks: Tick, m: Meter, mode: Settings['click'], accentEvery: Tick): void {
-  for (let rel = 0; rel < ticks; rel += m.sub) {
-    const isBeat = rel % m.beat === 0;
-    if (!isBeat && mode !== 'sub') continue;
-    clickAt(dest, t0 + rel * spt, rel % accentEvery === 0 ? 'accent' : isBeat ? 'beat' : 'sub');
-  }
+function scheduleClicks(dest: AudioNode, t0: number, spt: number, ticks: Tick, m: Meter, mode: Settings['click'], accentEvery: Tick, events?: readonly RhythmEvent[]): void {
+  for (const c of clickSchedule(m, ticks, mode, accentEvery, events)) clickAt(dest, t0 + c.tick * spt, c.kind);
 }
 
 /** Schedules everything for one run up front on its own gain node; stopping disconnects it. */
@@ -102,7 +99,7 @@ export function createEngine(settings: Settings, events: EngineEvents) {
 
       scheduleClicks(gain, t0, spt, countTicks, m, settings.click === 'off' ? 'beats' : settings.click, m.bar);
       const clickMode = kind === 'tap' ? settings.click : settings.click === 'sub' ? 'sub' : 'beats';
-      if (clickMode !== 'off') scheduleClicks(gain, tStart, spt, exercise.totalTicks, m, clickMode, m.bar);
+      if (clickMode !== 'off') scheduleClicks(gain, tStart, spt, exercise.totalTicks, m, clickMode, m.bar, exercise.events);
       if (kind !== 'tap') exercise.events.forEach((e) => { if (e.onset) noteAt(gain, tStart + e.tick * spt); });
 
       arm({ kind, exercise, gain, t0, tStart, tEnd, spt, spb, rawTaps: [], beats: m.bar / m.beat }, 0.4);

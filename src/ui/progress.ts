@@ -1,4 +1,4 @@
-import { LEVEL_NAMES, familyOf } from '../model/meters';
+import { LEVEL_NAMES, familyOf, levelName } from '../model/meters';
 import type { Store } from '../storage/store';
 import { $ } from './dom';
 
@@ -6,12 +6,12 @@ export function renderProgress({ settings, stats }: Store): void {
   const names = LEVEL_NAMES[familyOf(settings.meter)];
   $('progTitle').textContent = `Din fremgang i ${settings.meter === '2/2' ? 'alla breve' : settings.meter}`;
   let html = '';
-  for (let l = 1; l <= 6; l++) {
+  for (let l = 1; l <= names.length; l++) {
     const s = stats[`${settings.meter}|${l}`];
     const recent = s ? s.recent.slice(-5) : [];
     const avg = recent.length ? Math.round(recent.reduce((a, x) => a + x.s, 0) / recent.length) : null;
     html += `<div class="prog-row${l === settings.level ? ' current' : ''}" title="${names[l - 1]}">
-      <span class="lv">${l}</span><span class="nm">${names[l - 1]}</span>
+      <span class="lv">${l}</span><span class="nm">${levelName(settings.meter, l, !!settings.arve)}</span>
       <span class="val">${avg === null ? '–' : avg + '%'}</span>
       <span class="meter"><i style="width:${avg || 0}%"></i></span></div>`;
   }

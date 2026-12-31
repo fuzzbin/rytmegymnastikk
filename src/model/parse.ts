@@ -1,6 +1,6 @@
 import type { Item, NoteValue, Tick } from './types';
 
-const DUR: Record<string, Tick> = { '1': 48, '2.': 36, '2': 24, '4.': 18, '4': 12, '8.': 9, '8': 6, '16': 3, '8t': 4 };
+const DUR: Record<string, Tick> = { '1': 48, '2.': 36, '2': 24, '4.': 18, '4': 12, '8.': 9, '8': 6, '16': 3, '8t': 4, '4t': 8 };
 
 /** Parses e.g. "8r 8" or "4~ 8 8": `r` rest, `~` tie to next, `t` triplet, `.` dotted. */
 export function parsePattern(str: string): Item[] {

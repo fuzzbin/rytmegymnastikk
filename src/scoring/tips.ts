@@ -17,7 +17,7 @@ export function tipFor(res: ScoreResult, ex: Exercise): string {
   if (res.missAfterRest >= 2)
     return `${res.missAfterRest} av bommene kom rett etter en pause. Tell pausene høyt («1 &») i stedet for å vente dem ut, så sitter neste innsats.`;
   if (res.nOff >= 2 && Math.abs(res.meanOff) > 0.03 && Math.abs(res.meanOff) > Math.abs(res.meanBeat) + 0.015)
-    return `Notene mellom slagene kom omtrent ${ms(res.meanOff)} ms for ${res.meanOff < 0 ? 'tidlig' : 'sent'}, mens notene på slaget var jevnere. Tell underdelingene («1 e & a») inni deg, så får de et sted å lande.`;
+    return `Notene mellom slagene kom omtrent ${ms(res.meanOff)} ms for ${res.meanOff < 0 ? 'tidlig' : 'sent'}, mens notene på slaget var jevnere. Tell underdelingene (${ex.events.some((e) => e.tup) ? '«1 tri ol»' : '«1 &»'}) inni deg, så får de et sted å lande.`;
   if (res.mean < -0.02) return `Du lå i snitt ${ms(res.mean)} ms foran. La hver note hvile på klikket i stedet for å strekke deg etter det.`;
   if (res.mean > 0.025) return `Du lå i snitt ${ms(res.mean)} ms bak. Kjenn underdelingen før hver note, så kommer du sammen med slaget og ikke etter.`;
   if (res.score >= 90) return 'Rent spilt. Skjul tellingen og den løpende streken, eller velg bare opptelling på metronomen, så blir det en ekte prima vista-test.';

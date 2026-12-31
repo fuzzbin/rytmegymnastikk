@@ -1,4 +1,6 @@
 import './style.css';
+import { arveName } from './model/meters';
+import { maxLevel } from './model/patterns';
 import { createEngine, type PlayRun, type Run } from './audio/run';
 import { calibrate, calibrationMessage } from './scoring/calibration';
 import { scoreRun } from './scoring/match';
@@ -12,6 +14,7 @@ import { createPickView } from './ui/pick';
 import { renderProgress } from './ui/progress';
 import { showResult } from './ui/results';
 import { createSettings } from './ui/settings';
+import { appTitle } from './ui/summary';
 import { isIOS } from './ui/silent-hint';
 import { bindThemeSwitch } from './ui/theme';
 import { createTapView } from './ui/tap-view';
@@ -127,7 +130,9 @@ function finishTap(run: PlayRun): void {
   const stats = recordRun(store.stats, `${run.exercise.meter}|${settings.level}`, res.score, settings.tempo);
   store.persist();
   renderProgress(store);
-  showResult(res, run.exercise, suggestNudges(res.score, stats.recent.map((r) => r.s), settings.tempo, settings.level), applyNudge);
+  const nudges = suggestNudges(res.score, stats.recent.map((r) => r.s), settings.tempo, settings.level, maxLevel(settings.meter))
+    .map((n) => (settings.arve && n.kind === 'levelUp' ? { ...n, label: `Bli ${arveName(settings.meter, n.level)}` } : n));
+  showResult(res, run.exercise, nudges, applyNudge, !!settings.arve);
   pad.big('');
   pad.small(hint('Mellomrom for å prøve igjen, N for ny rytme', 'Tapp for å prøve igjen'));
 }
@@ -159,6 +164,26 @@ function finishCalibration(clicks: number[], taps: number[]): void {
   $('calibMsg').textContent = message;
   pad.small(`${message} ${hint('Trykk mellomrom for å starte.', 'Tapp for å starte.')}`);
 }
+
+let arveTitle: string | undefined;
+
+function showArve(): void {
+  const on = !!store.settings.arve;
+  $('arveBtn').setAttribute('aria-checked', String(on));
+  if (on) arveTitle = appTitle(true, Math.random, arveTitle);
+  document.title = $('title').textContent = on ? arveTitle! : appTitle(false);
+  if (!on) $('arveLine').hidden = true;
+}
+
+$('arveBtn').addEventListener('click', () => {
+  store.settings.arve = !store.settings.arve;
+  store.persist();
+  showArve();
+  settingsPanel.fillLevels();
+  renderProgress(store);
+  // A running exercise keeps its sheet; the line above it follows at the next render.
+  if (mode === 'tap' && !running()) tapView.render();
+});
 
 function tap(eventStamp: number): void {
   if (engine.tap(eventStamp)) pad.flash();
@@ -211,6 +236,7 @@ window.addEventListener('resize', () => {
 });
 
 $('silentHint').hidden = !isIOS(navigator.userAgent, navigator.maxTouchPoints);
+showArve();
 newRhythm();
 renderProgress(store);
 void document.fonts?.ready.then(() => { if (!engine.current()) tapView.render(); });

@@ -15,7 +15,7 @@ describe('store', () => {
     expect(createStore(fake('not json')).settings.meter).toBe('4/4');
   });
   it('reads what the prototype saved and repairs bad values', () => {
-    const s = createStore(fake('{"settings":{"tempo":90,"level":9,"meter":"7/8"},"pick":{"right":2}}'));
+    const s = createStore(fake('{"settings":{"tempo":90,"level":-3,"meter":"7/8"},"pick":{"right":2}}'));
     expect(s.settings).toMatchObject({ tempo: 90, level: 1, meter: '4/4' });
     expect(s.pick).toEqual({ right: 2, total: 0, streak: 0, best: 0 });
   });

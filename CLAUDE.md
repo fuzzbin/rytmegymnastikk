@@ -16,7 +16,10 @@ in English. The localStorage key keeps the old name so saved progress survives.
 
 The layout no longer follows the prototype: see
 `docs/superpowers/specs/2026-12-29-layout-a-design.md`. Notation, generator,
-scoring and timing still match it.
+scoring and timing still match it, except the level ladder, quarter triplets
+and triplet handling in the metronome and counting: see
+`docs/superpowers/specs/2026-12-31-levels-arve-design.md`. There is also an
+"Arve-modus" named after the orchestra's conductor.
 
 ## Where this came from
 

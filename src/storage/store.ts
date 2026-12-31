@@ -1,4 +1,5 @@
 import { isMeterId } from '../model/meters';
+import { maxLevel } from '../model/patterns';
 import type { MeterId } from '../model/types';
 
 export const STORAGE_KEY = 'rhythm-dojo:v1';
@@ -17,6 +18,7 @@ export interface Settings {
   latency: number;
   /** Unset follows the system. */
   theme?: 'light' | 'dark';
+  arve?: boolean;
 }
 
 export interface LevelStats { tries: number; best: number; recent: { s: number; bpm: number }[] }
@@ -35,18 +37,28 @@ const DEFAULTS: Settings = {
   showCounts: true, follow: true, tapSound: true, latency: 30,
 };
 
+/** Version of the level ladder that saved history belongs to. */
+const LADDER = 2;
+
 export function createStore(storage: () => Storage = () => localStorage): Store {
-  let saved: { settings?: Partial<Settings>; stats?: Record<string, LevelStats>; pick?: Partial<PickStats> } = {};
+  let saved: { ladder?: number; settings?: Partial<Settings>; stats?: Record<string, LevelStats>; pick?: Partial<PickStats> } = {};
   try { saved = JSON.parse(storage().getItem(STORAGE_KEY) || '{}') || {}; } catch { saved = {}; }
   const settings: Settings = { ...DEFAULTS, ...saved.settings };
-  if (settings.level > 6 || settings.level < 1) settings.level = 1;
   if (!isMeterId(settings.meter)) settings.meter = '4/4';
+  if (!(settings.level >= 1)) settings.level = 1;
+  settings.level = Math.min(settings.level, maxLevel(settings.meter));
   const stats = saved.stats || {};
+  // Levels that got new content lose their old history.
+  if (saved.ladder !== LADDER)
+    for (const key of Object.keys(stats)) {
+      const [meter, level] = key.split('|');
+      if (Number(level) >= (meter === '6/8' ? 2 : 3)) delete stats[key];
+    }
   const pick: PickStats = { right: 0, total: 0, streak: 0, best: 0, ...saved.pick };
   return {
     settings, stats, pick,
     persist() {
-      try { storage().setItem(STORAGE_KEY, JSON.stringify({ settings, stats, pick })); } catch { /* storage unavailable */ }
+      try { storage().setItem(STORAGE_KEY, JSON.stringify({ ladder: LADDER, settings, stats, pick })); } catch { /* storage unavailable */ }
     },
   };
 }

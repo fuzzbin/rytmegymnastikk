@@ -1,4 +1,5 @@
 import { signature } from '../model/exercise';
+import { arveQuizComment } from '../scoring/arve';
 import { generate, mutate, randInt } from '../model/generator';
 import type { GeneratedExercise } from '../model/types';
 import type { Store } from '../storage/store';
@@ -68,6 +69,7 @@ export function createPickView(store: Store, hooks: PickHooks) {
     else stats.streak = 0;
     store.persist();
     $('pickMsg').textContent = ok ? 'Riktig.' : `Ikke den. Det var ${'ABC'[options.indexOf(ex!)]}. Trykk Spill av for å høre den igjen mens du leser.`;
+    if (settings.arve) $('pickMsg').textContent += ` Arve: ${arveQuizComment(ok)}`;
     $('pickNext').hidden = false;
     renderScore();
     $('pickNext').focus();

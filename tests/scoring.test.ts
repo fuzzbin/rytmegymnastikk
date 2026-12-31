@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { build } from '../src/model/exercise';
-import { generate } from '../src/model/generator';
 import { METERS } from '../src/model/meters';
 import type { Exercise, MeterId } from '../src/model/types';
 import { calibrate, calibrationMessage } from '../src/scoring/calibration';
 import { scoreRun } from '../src/scoring/match';
 import { suggestNudges } from '../src/scoring/nudges';
 import { loadLegacy, seeded } from './legacy';
+import { prototypeExercise } from './prototype';
 
 const run = (exercise: Exercise, rawTaps: number[], latencyMs = 0) => {
   const spt = 1 / 12; // 60 bpm in quarter notes
@@ -44,7 +44,7 @@ describe('scoreRun', () => {
     for (const meter of Object.keys(METERS) as MeterId[])
       for (let level = 1; level <= 6; level++)
         for (let i = 0; i < 20; i++) {
-          const ex = generate(meter, level, 2, null, random);
+          const ex = prototypeExercise(legacy, meter, level, 2);
           const spt = 60 / (40 + random() * 160) / METERS[meter].beat, tStart = 5;
           const rawTaps: number[] = [];
           for (const e of ex.events) {
@@ -78,6 +78,6 @@ describe('calibrationMessage', () => {
 
 describe('suggestNudges', () => {
   const kinds = (...a: Parameters<typeof suggestNudges>) => suggestNudges(...a).map((n) => n.kind);
-  it('offers a level up after three strong runs', () => expect(kinds(95, [92, 93, 95], 72, 2)).toEqual(['faster', 'levelUp']));
-  it('offers slowing down after a weak run', () => expect(kinds(40, [40], 72, 2)).toEqual(['slower']));
+  it('offers a level up after three strong runs', () => expect(kinds(95, [92, 93, 95], 72, 2, 10)).toEqual(['faster', 'levelUp']));
+  it('offers slowing down after a weak run', () => expect(kinds(40, [40], 72, 2, 10)).toEqual(['slower']));
 });
